@@ -14,7 +14,7 @@ flowchart LR
     pending["ExpiringStore / owner + TTL"]
     sql["TicketHandler / fixed SQL"]
     vector["InstructionHandler / filtered Qdrant"]
-    graph["RegulationsHandler / fixed Cypher"]
+    regulations["RegulationsHandler / fixed Cypher"]
     obs["Telemetry / allowlisted spans and metrics"]
     output["Output allowlist / validation"]
     http --> auth
@@ -24,11 +24,11 @@ flowchart LR
     flow --> pending
     flow --> sql
     flow --> vector
-    flow --> graph
+    flow --> regulations
     flow --> obs
     sql --> output
     vector --> output
-    graph --> output
+    regulations --> output
 ```
 
 ## C4 Level 4 — Code: clarification store
@@ -149,7 +149,7 @@ sequenceDiagram
         W->>W: validate_output
     else failed
         H-->>W: error
-        W->>W: source_unavailable; no source fallback
+        W->>W: source_unavailable, no source fallback
     end
 ```
 
