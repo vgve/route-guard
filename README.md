@@ -1,91 +1,145 @@
-# Secure Semantic Router
+# RouteGuard
 
-Учебный проект OTUS: защищённая семантическая маршрутизация запросов обслуживания
-оборудования, без генеративной LLM. Три целевых маршрута: PostgreSQL tickets,
-Qdrant instructions, Neo4j equipment regulations. Это не GraphRAG/multi-agent.
+**Local semantic routing with access control across SQL, vector, and graph data sources.**
 
-## Честный статус
+RouteGuard направляет запросы на естественном языке к подходящему источнику данных
+и возвращает структурированный результат. Локальный multilingual encoder
+распознаёт намерение, LangGraph управляет выполнением, а серверные политики
+контролируют доступ к маршрутам и данным.
 
-**Локальный трёхмаршрутный MVP работает. Качество routing и конкурентность ограничены.**
+Пример предметной области — обслуживание оборудования: статусы заявок,
+поиск инструкций и связанные с моделями регламенты.
 
-- Написаны server-side sessions, deny-by-default, input/PII limits, score policy,
-  local embedding adapter, LangGraph branching/clarification/retry, PostgreSQL
-  handler и seed трёх заявок.
-- Фактически прошли **38 тестов без skips**, включая настоящие модель,
-  PostgreSQL/Qdrant/Neo4j, ACL, SQL/Cypher payloads и DB timeout.
-- Поднят Uvicorn на loopback; отдельный HTTP-клиент получил карточку ТО-104.
-  Простая web-страница открыта в browser, console errors при загрузке нет.
-  Проверены негативный login и полный автоматизированный позитивный UI-прогон:
-  три маршрута, ACL, clarification, retry trace и Grafana.
-- Validation/test разделены. На test v1: Macro-F1 routes **0.741**,
-  selective accuracy **92.3%**, coverage **43.3%**. Это baseline с существенными
-  отказами на допустимые запросы, а не готовое промышленное качество.
-- Есть `uv.lock`, локальная модель с hashes, все 6 ARM64 images с digests.
-- Seed: 3 tickets, 12 synthetic instructions, 3 models, 12 graph edges.
-  Работают Jaeger traces, защищённый Prometheus scrape и Grafana dashboard.
-- 12 инструкций также оформлены в [PDF](datasets/instructions/README.md):
-  файлы `datasets/instructions/pdf/DOC-001.pdf`–`DOC-012.pdf`.
-  Это экспорт seed-корпуса; индексация по-прежнему берёт текст из `corpus.py`.
-- Нагрузка C=1: SQL **38 RPS**, vector **13 RPS**, graph **46 RPS**, без ошибок.
-  C=2: **95–97% busy/429**, не выдаём быстрые отказы за полезный throughput.
-- Offline process-level check с запретом внешних Python sockets прошёл;
-  полная изоляция macOS/VM не проверена.
-- [Готовое видео](artifacts/video-v2/secure-router-demo.mp4): **6:32**, H.264/AAC,
-  1280×900, 8.61 MiB. Автоматизированная запись реального стенда по главам,
-  русская синтетическая озвучка; 9 сцен PASS, декодирование без ошибок.
-  Видео — локальный git-ignored артефакт, передаётся отдельно от репозитория.
+## Возможности
 
-Тема согласована по сообщению автора; поэлементного исключения исходных критериев
-нет. См. [применимость рубрики](docs/applicability.md).
+- **Три способа работы с данными.** Точное чтение заявок из PostgreSQL,
+  семантический поиск в Qdrant и обход явных связей в Neo4j.
+- **Контроль доступа на сервере.** Роли operator и engineer, deny-by-default,
+  проверки прав на маршрут и отдельные записи.
+- **Уточнение намерения.** При неоднозначном запросе пользователь выбирает
+  маршрут; состояние уточнения привязано к сессии, имеет TTL и используется
+  однократно.
+- **Управляемое выполнение.** Условные переходы LangGraph, таймауты,
+  ограниченные повторы read-only операций и контролируемые ошибки источников.
+- **Наблюдаемость.** OpenTelemetry traces в Jaeger, защищённый endpoint метрик,
+  Prometheus и готовая панель Grafana.
+- **Локальный inference.** Модель загружается с диска; версии зависимостей,
+  revision модели и digests контейнеров закреплены.
+- **Browser UI.** Вход по роли, отправка запросов, уточнение маршрута
+  и просмотр ответа с идентификаторами источников и trace ID.
 
-## Проверенные команды
+## Как это работает
 
-Из корня репозитория:
+```mermaid
+flowchart TD
+    UI[Browser UI] --> API[FastAPI · Authentication]
+    API --> Encoder[Local multilingual encoder]
+    Encoder --> Router[LangGraph · Routing policy]
+    Router --> Clarify[Clarification]
+    Clarify --> ACL[Route authorization]
+    Router --> ACL
+    Router --> Unsupported[Unsupported response]
+    ACL --> SQL[PostgreSQL · Tickets]
+    ACL --> Vector[Qdrant · Instructions]
+    ACL --> Graph[Neo4j · Regulations]
+    SQL --> Result[Structured response]
+    Vector --> Result
+    Graph --> Result
+```
+
+| Маршрут | Источник | Пример запроса | Ответ |
+| --- | --- | --- | --- |
+| `ticket_status` | PostgreSQL | «Какой статус заявки ТО-104?» | Карточка заявки |
+| `instruction_search` | Qdrant | «Как очистить фильтр?» | Выдержки с ID документов и similarity score |
+| `equipment_regulations` | Neo4j | «Какие регламенты относятся к модели X?» | Документы и пути связей с оборудованием |
+
+Маршрутизация использует cosine similarity по примерам намерений.
+Параметры выбора маршрута определены на validation-наборе.
+Права проверяются независимо от решения классификатора, в том числе
+после выбора пользователем варианта уточнения.
+
+## Стек
+
+| Слой | Технологии |
+| --- | --- |
+| API и workflow | Python 3.12, FastAPI, LangGraph |
+| Embeddings | `intfloat/multilingual-e5-small`, CPU |
+| Хранилища | PostgreSQL, Qdrant, Neo4j |
+| Наблюдаемость | OpenTelemetry, Jaeger, Prometheus, Grafana |
+| Окружение | uv, Docker Compose; macOS + Colima |
+| Проверки и демо | unittest, Ruff, Playwright, FFmpeg |
+
+## Запуск
+
+Пошаговая подготовка Python-окружения, локальной модели, credentials,
+контейнеров и seed описана в [руководстве по запуску](docs/runbooks/local-macos.md).
+
+После подготовки окружения выполните из корня репозитория:
+
+```bash
+DOCKER_CONTEXT=colima-secure-router docker-compose --env-file .env -f infra/compose.yaml --progress quiet up -d --pull never
+uv run --frozen --env-file .env python -m knowledge_platform.ready
+ENABLE_ROUTER=1 ALL_SOURCES=1 ENABLE_TELEMETRY=1 ROUTING_THRESHOLD=0.87 ROUTING_MARGIN=0.035 uv run --frozen --env-file .env uvicorn knowledge_platform.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+```
+
+| Интерфейс | Адрес |
+| --- | --- |
+| Приложение | <http://127.0.0.1:8000> |
+| API docs | <http://127.0.0.1:8000/docs> |
+| Jaeger | <http://127.0.0.1:16686> |
+| Prometheus | <http://127.0.0.1:9090> |
+| Grafana | <http://127.0.0.1:3000/d/secure-router> |
+
+Пароли и параметры подключения задаются в локальном `.env`.
+Секреты, runtime-данные и файлы модели исключены из Git.
+
+## Тестирование
+
+**38 тестов пройдены**, включая интеграционные проверки с локальной моделью
+и всеми тремя источниками данных. Проверяются ACL, SQL/Cypher injection payloads,
+таймауты, уточнение намерения и ограниченные повторы.
 
 ```bash
 uv run --frozen ruff check src tests
 RUN_LIVE_SQL=1 RUN_LIVE_FULL=1 uv run --frozen --env-file .env python -m unittest discover -s tests -v
 ```
 
-Вторая команда требует подготовленных модели, seed и calibration artifacts.
-Без live flags интеграционные тесты явно пропускаются. Отчёт:
-[полный локальный стенд](docs/reports/system-v1.md).
+Полный прогон требует подготовленных модели, seed и calibration artifacts.
+Методика и результаты доступны в отчётах:
+[интеграционные проверки](docs/reports/system-v1.md),
+[качество маршрутизации](docs/reports/classification-v1.md),
+[нагрузка](docs/reports/load-v1.md).
 
-## Запуск после подготовки окружения
+## Демонстрационные данные
 
-Проверенные шаги и оставшиеся gates:
-[macOS runbook](docs/runbooks/local-macos.md).
-Инструменты, модель и все сервисы установлены с согласия владельца.
-Runtime не скачивает модель автоматически и не имеет mock fallback.
+Воспроизводимый синтетический набор содержит 3 заявки, 12 инструкций,
+3 модели оборудования и 12 связей `HAS_REGULATION`.
+Инструкции также доступны в [PDF](datasets/instructions/README.md);
+канонические тексты для индексации находятся в `corpus.py`.
 
-`ENABLE_ROUTER=0` (default): только liveness, API query возвращает 503.
-`ENABLE_ROUTER=1`: обязательны local model, credentials, DSN и пороги.
-Threshold/margin v1 подобраны на validation до независимого test: 0.87 / 0.035.
-`ALL_SOURCES=1` подключает все три handler; без него доступен SQL slice.
+Автоматизированный browser-прогон охватывает 9 сцен: маршруты, права доступа,
+уточнение, retry trace и метрики. [Руководство по записи демо](docs/runbooks/record-demo.md)
+описывает создание видео с русской озвучкой.
 
-Проверенный запуск подготовленного стенда:
+## Структура проекта
 
-```bash
-ENABLE_ROUTER=1 ALL_SOURCES=1 ENABLE_TELEMETRY=1 ROUTING_THRESHOLD=0.87 ROUTING_MARGIN=0.035 uv run --frozen --env-file .env uvicorn knowledge_platform.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+```text
+src/knowledge_platform/  API, routing, handlers, UI и CLI-инструменты
+infra/                  Docker Compose и конфигурация observability
+tests/                  Unit- и интеграционные тесты
+datasets/               Validation/test-наборы и PDF-инструкции
+docs/                   Архитектура, спецификации, ADR и отчёты
 ```
 
-UI: <http://127.0.0.1:8000>. Локальные passwords в `.env`, не в Git.
-Диагностика владельца: Jaeger `:16686`, Prometheus `:9090`, Grafana `:3000`
-(admin + локальный GRAFANA_PASSWORD). Это отдельные admin interfaces.
+## Документация
 
-## Документы
+- [Архитектура и диаграммы](docs/architecture/overview.md)
+- [Архитектурные решения](docs/adr/README.md)
+- [API, маршрутизация и авторизация](docs/specs/router.md)
+- [Локальное окружение](docs/runbooks/local-macos.md)
+- [Проверка offline-режима](docs/runbooks/offline.md)
+- [История изменений](CHANGELOG.md)
 
-- [Паспорт](docs/project.md), [требования](docs/requirements.md)
-- [Архитектура и диаграммы](docs/architecture/overview.md), [ADR](docs/adr/README.md)
-- [API, routing, authorization, workflow](docs/specs/router.md)
-- [Traceability](docs/traceability.md)
-- [Offline protocol](docs/runbooks/offline.md)
-- [Classification baseline](docs/reports/classification-v1.md)
-- [Security первого среза](docs/reports/security-slice.md)
-- [Полные интеграционные проверки](docs/reports/system-v1.md), [нагрузка](docs/reports/load-v1.md)
-- [Сценарий защиты и измерений](docs/demo.md)
-- [Changelog](CHANGELOG.md)
+## Лицензия
 
-Исторический [stage-1 report](docs/reports/stage-1-checks.md) относится к прежней
-теме и не подтверждает текущий код. Все application sources находятся в `src/`,
-инфраструктура — `infra/`, тесты — `tests/`. Корпоративных данных нет.
+[MIT](LICENSE)
