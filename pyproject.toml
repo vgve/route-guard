@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "secure-knowledge-platform"
+version = "0.2.0"
+description = "Local access-controlled semantic query router"
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.34,<1",
+    "langgraph>=1.0,<2",
+    "psycopg[binary]>=3.2,<4",
+    "sentence-transformers>=5,<6",
+    "httpx>=0.28,<1",
+    "neo4j>=5.26,<6",
+    "opentelemetry-sdk>=1.30,<2",
+    "opentelemetry-exporter-otlp-proto-http>=1.30,<2",
+    "prometheus-client>=0.21,<1",
+    "requests>=2.32,<3",
+]
+
+[dependency-groups]
+dev = ["httpx>=0.28,<1", "pytest>=8,<10", "ruff>=0.11,<1"]
+pdf = ["reportlab>=4.4,<5", "pypdf>=6,<7"]
+demo = ["playwright>=1.50,<2"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/knowledge_platform"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "BLE", "SIM"]

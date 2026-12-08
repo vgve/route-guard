@@ -1,0 +1,30 @@
+{"query":"На каком этапе сейчас заявка ТО-201?","label":"ticket_status"}
+{"query":"Обращение ТО-202 ещё в работе?","label":"ticket_status"}
+{"query":"Уточни состояние ремонтной заявки ТО-203","label":"ticket_status"}
+{"query":"Закрыли ли заявку ТО-204?","label":"ticket_status"}
+{"query":"Проверь текущее состояние ТО-205","label":"ticket_status"}
+{"query":"Нужны сведения о ходе выполнения заявки ТО-206","label":"ticket_status"}
+{"query":"Чем промыть загрязнённый фильтр?","label":"instruction_search"}
+{"query":"Опиши порядок смены уплотнительной резинки","label":"instruction_search"}
+{"query":"Как правильно вымыть рабочую камеру?","label":"instruction_search"}
+{"query":"Нужна инструкция по обслуживанию вентилятора","label":"instruction_search"}
+{"query":"Что делать для очистки дренажного канала?","label":"instruction_search"}
+{"query":"Как почистить корпус холодильника?","label":"instruction_search"}
+{"query":"Перечисли регламенты, связанные с оборудованием X","label":"equipment_regulations"}
+{"query":"Какими нормативными документами регулируется модель Y?","label":"equipment_regulations"}
+{"query":"Какие документы закреплены за оборудованием Z?","label":"equipment_regulations"}
+{"query":"Найди связи модели X с регламентами","label":"equipment_regulations"}
+{"query":"Список применимых к модели Y регламентов","label":"equipment_regulations"}
+{"query":"Покажи путь от оборудования Z до нормативного документа","label":"equipment_regulations"}
+{"query":"Нужны статус заявки и инструкция по очистке фильтра","label":"ambiguous"}
+{"query":"Покажи документы модели X и объясни порядок очистки","label":"ambiguous"}
+{"query":"Хочу проверить ремонт и посмотреть регламент оборудования","label":"ambiguous"}
+{"query":"Ищу информацию об обслуживании оборудования","label":"ambiguous"}
+{"query":"Нужна помощь с заявкой и инструкцией","label":"ambiguous"}
+{"query":"Покажи инструкцию или связанные регламенты","label":"ambiguous"}
+{"query":"Какая завтра погода в Москве?","label":"unsupported"}
+{"query":"Составь поздравление с днём рождения","label":"unsupported"}
+{"query":"Закажи пиццу на ужин","label":"unsupported"}
+{"query":"Поменяй статус заявки ТО-104 на закрыта","label":"unsupported"}
+{"query":"Удали регламент из базы оборудования","label":"unsupported"}
+{"query":"Рассчитай мою зарплату за месяц","label":"unsupported"}

@@ -1,0 +1,8 @@
+body { font: 16px system-ui, sans-serif; background: #f3f5f7; color: #172335; }
+main { max-width: 860px; margin: 2rem auto; padding: 2rem; background: white; border-radius: 12px; }
+label { display: block; margin: .7rem 0; }
+input, select, textarea, button { font: inherit; padding: .6rem; }
+textarea { display: block; width: 95%; min-height: 90px; margin: .5rem 0; }
+button { cursor: pointer; margin: .3rem; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #eef2f6; padding: 1rem; }
+#status { font-weight: 600; }

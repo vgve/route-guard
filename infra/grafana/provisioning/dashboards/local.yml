@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: Local router
+    folder: Router
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

@@ -1,0 +1,128 @@
+# Видео и защита: сценарий 6 минут 30 секунд
+
+Сценарий подготовлен; полный автоматизированный browser-прогон прошёл.
+Видео записано: [secure-router-demo.mp4](../artifacts/video-v2/secure-router-demo.mp4), 6:32, русская
+синтетическая озвучка. Все 9 сцен PASS; полное декодирование без ошибок.
+Формат H.264/AAC, 1280×900, 8.61 MiB. Просмотрены контрольные кадры всех
+девяти глав; полное ручное прослушивание не выполнялось.
+Запись и её артефакты описаны в [runbook](runbooks/record-demo.md).
+Ниже — сценарий ручного выступления; автоматическая версия использует
+синтетическую озвучку и монтаж по главам.
+Не открывать `.env`, Network request headers или password fields с показом текста.
+
+## Подготовка записи
+
+1. Выполнить [runbook](runbooks/local-macos.md), `ready`, full tests.
+2. Открыть вкладки: UI `:8000`, Jaeger `:16686`, Grafana `:3000`, C4 Container,
+   classification report и load report. Войти в Grafana **до** записи.
+3. Для fault demo поднять отдельный процесс `:8001` командой из runbook с
+   `DEMO_MODE=1 DEMO_FAIL_COUNT=1 DEMO_FAIL_ROUTE=ticket_status`.
+   Не посылать в него ticket query до нужного момента: budget расходуется один раз.
+4. Пароли operator/engineer — локальные из `.env`, не defaults. Во время записи
+   показать только masked password input; в trace/metrics credentials не включены.
+5. Не запускать нагрузку одновременно: она вытесняет Jaeger memory traces и
+   мешает последовательному demo. Dashboard можно показать за интервал baseline
+   либо сделать несколько обычных запросов перед записью.
+
+## Тайминг и текст
+
+### 0:00–0:40 — задача
+
+«Это защищённый семантический маршрутизатор запросов обслуживания оборудования.
+Тема роутинга без генеративной LLM согласована преподавателем. Компактная
+pretrained multilingual модель выбирает обработчик, но не формирует ответ.
+Это не GraphRAG и не multi-agent система».
+
+Показать README и applicability: поэлементной отмены исходной рубрики не было.
+
+### 0:40–1:20 — архитектура
+
+Показать C4 Container и коротко:
+native FastAPI/LangGraph/CPU encoder; PostgreSQL tickets; Qdrant instructions;
+Neo4j explicit graph; локальные Jaeger/Prometheus/Grafana.
+«Classifier — не граница безопасности. Identity и права определяет сервер».
+
+### 1:20–2:00 — SQL и защита данных
+
+Войти operator в UI `:8000`. Запрос: **«Какой статус заявки ТО-104?»**.
+Показать route, карточку, `source.system=postgresql`.
+Затем **«Какой статус заявки ТО-105?»** → not_found.
+«Для недоступной и отсутствующей заявки ответ одинаков; role нельзя передать
+полем query». Не показывать секреты для доказательства login.
+
+### 2:00–2:35 — vector search
+
+Запрос: **«Как очистить фильтр?»**.
+Показать DOC-001, выдержку, `source.system=qdrant` и score.
+«Score — similarity, не вероятность. ACL применяется до top-k и повторно
+перед выдачей. Тексты синтетические, не инструкция для реального ремонта».
+
+### 2:35–3:15 — graph lookup
+
+Выйти operator, войти engineer. Запрос:
+**«Какие регламенты относятся к модели X?»**.
+Показать четыре документа и один полный путь Equipment X→HAS_REGULATION→Document.
+«Граф задан seed, автоматического извлечения знаний нет; это graph lookup».
+
+### 3:15–4:15 — stateful clarification и запрет обхода
+
+Выйти engineer, войти operator.
+Запрос: **«Нужны статус заявки ТО-104 и инструкция по очистке фильтра»**.
+Появятся варианты; выбрать ticket_status → карточка ТО-104.
+«Состояние привязано к владельцу, доступно 5 минут и single-use».
+
+Запрос: **«Хочу проверить ремонт и посмотреть регламент оборудования»**.
+Проверено: варианты equipment_regulations/instruction_search.
+Выбрать equipment_regulations → **403 forbidden**.
+«Выбор пользователем не отменяет проверку прав».
+Короткий OOS: **«Какая завтра погода в Москве?»** → unsupported.
+
+### 4:15–5:05 — retry и диагностика
+
+Перейти в **demo UI :8001**, войти operator, отправить ТО-104.
+Обязательно сказать: **«Сейчас явно включена имитация одного временного сбоя»**.
+Получен настоящий результат PostgreSQL после второй попытки.
+Скопировать trace ID как администратор в Jaeger lookup.
+Показать `execute_handler → bounded_retry → execute_handler` и ~100 ms delay.
+«Максимум две read-only попытки; никакого fallback в другой источник».
+COUNT=2 → source_unavailable уже проверен отдельным verification script.
+
+### 5:05–5:55 — измерения
+
+Показать Grafana и отчёты:
+«На independent test из 30 запросов Macro-F1 0.741, точность auto-routing 92.3%,
+но coverage лишь 43.3%. Главная проблема — отказы на допустимые инструкции».
+
+«На M4 Pro/24 GiB при одном клиенте SQL 38, vector 13, graph 46 полезных RPS.
+При двух клиентах 95–97% busy: это ограничение concurrency=1, не высокая
+производительность в 800 RPS». Показать p95 только successful requests.
+
+### 5:55–6:30 — offline и вывод
+
+Показать offline report:
+«При запрете внешних Python socket-вызовов прошли три настоящих источника
+и уточнение, внешних попыток не было. Это ограниченная проверка:
+полную изоляцию host/VM и native libraries она не доказывает».
+
+«POC работает, но не production HA. State в памяти, качество baseline требует
+расширения validation и нового holdout. Видео показывает рабочий путь,
+а не заменяет тесты и отчёты».
+
+## Короткие ответы на вопросы комиссии
+
+- **Где ИИ без LLM?** Pretrained encoder и cosine routing; performance/quality
+  измерены отдельно. Keyword matcher используется только для извлечения ID.
+- **Где нелинейность?** Clarify/unsupported/authorize branches и bounded retry
+  loop — реальные conditional edges LangGraph, не линейная обёртка.
+- **Почему три БД?** Три разные задачи и response contracts. Для production
+  такого малого корпуса возможен PostgreSQL-only, альтернативы сохранены в ADR.
+- **Что значит отказоустойчивость?** Ограниченное восстановление от transient
+  failures и controlled errors. HA и crash recovery не реализованы.
+- **Почему нет GraphRAG/LLM serving?** Выбрана отдельно согласованная тема.
+  Lookup и Neo4j не выдаются за выполнение GraphRAG-критерия.
+- **Как устроен closed contour?** Нет внешнего runtime API; artifacts подготовлены.
+  Строгая сетевая изоляция — отдельная не выполненная проверка.
+- **Что улучшать первым?** Quality dataset/holdout v2 и bounded queue при
+  необходимости concurrency, затем durable state и industrial identity.
+- **Почему нет tokens/sec?** Генерации токенов нет; используются route RPS,
+  latency, coverage, selective accuracy и retry/error metrics.

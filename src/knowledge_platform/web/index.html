@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secure Semantic Router</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Secure Semantic Router</h1>
+  <p>Учебный стенд без генеративной LLM: PostgreSQL, Qdrant и Neo4j.
+    Только синтетические данные; тексты не предназначены для реального ремонта.</p>
+  <p id="demo-mode"></p>
+  <form id="login">
+    <label>Пользователь
+      <select id="username"><option>operator</option><option>engineer</option></select>
+    </label>
+    <label>Локальный пароль <input id="password" type="password" autocomplete="current-password" required></label>
+    <button>Войти</button>
+    <button id="logout" type="button">Выйти</button>
+  </form>
+  <p id="identity" role="status">Вход не выполнен</p>
+  <form id="query-form">
+    <label for="query">Запрос (до 500 символов)</label>
+    <textarea id="query" maxlength="500" required placeholder="Какой статус заявки ТО-104?"></textarea>
+    <button>Отправить / уточнить текст</button>
+  </form>
+  <p id="status" role="status"></p>
+  <p id="trace"></p>
+  <div id="choices" aria-label="Варианты уточнения"></div>
+  <h2>Структурированный результат</h2>
+  <pre id="result"></pre>
+</main>
+</body>
+</html>

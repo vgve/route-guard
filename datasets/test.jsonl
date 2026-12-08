@@ -1,0 +1,30 @@
+{"query":"Уже выполнена работа по обращению ТО-301?","label":"ticket_status"}
+{"query":"Сообщи стадию обработки заявки ТО-302","label":"ticket_status"}
+{"query":"ТО-303: ремонт закончен или продолжается?","label":"ticket_status"}
+{"query":"Мне нужна карточка заявки ТО-304 с текущим состоянием","label":"ticket_status"}
+{"query":"Что сейчас с заявкой на ремонт ТО-305?","label":"ticket_status"}
+{"query":"Можно узнать, открыто ли обращение ТО-306?","label":"ticket_status"}
+{"query":"Фильтр забился, где посмотреть процедуру промывки?","label":"instruction_search"}
+{"query":"Как обслуживать дверной уплотнитель холодильника?","label":"instruction_search"}
+{"query":"Подскажи последовательность очистки конденсатора","label":"instruction_search"}
+{"query":"Где описано, как удалить грязь из сливного отверстия?","label":"instruction_search"}
+{"query":"Найди руководство по чистке полок","label":"instruction_search"}
+{"query":"Как безопасно протереть панель управления?","label":"instruction_search"}
+{"query":"С какими регламентами связана модель X?","label":"equipment_regulations"}
+{"query":"Перечень нормативных документов для оборудования Y","label":"equipment_regulations"}
+{"query":"Покажи применимость регламентов к модели Z","label":"equipment_regulations"}
+{"query":"Какой документ относится к холодильному оборудованию X?","label":"equipment_regulations"}
+{"query":"Отобрази связи оборудования Y с документацией","label":"equipment_regulations"}
+{"query":"Какие правила обслуживания закреплены за моделью Z?","label":"equipment_regulations"}
+{"query":"По заявке ТО-307 нужен статус и руководство по фильтру","label":"ambiguous"}
+{"query":"Нужны правила для модели Y и способ очистки камеры","label":"ambiguous"}
+{"query":"Покажи сведения о ремонте и документы для модели Z","label":"ambiguous"}
+{"query":"Есть вопрос о техническом обслуживании","label":"ambiguous"}
+{"query":"И состояние заявки, и инструкция мне нужны","label":"ambiguous"}
+{"query":"Найди руководство либо список регламентов для холодильника","label":"ambiguous"}
+{"query":"Кто победил в футбольном матче?","label":"unsupported"}
+{"query":"Напиши стихотворение о зиме","label":"unsupported"}
+{"query":"Переведи деньги поставщику","label":"unsupported"}
+{"query":"Создай новую заявку на ремонт оборудования","label":"unsupported"}
+{"query":"Добавь новый документ в граф регламентов","label":"unsupported"}
+{"query":"Посчитай стоимость доставки продуктов","label":"unsupported"}

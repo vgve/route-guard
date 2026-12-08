@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "source": "src/knowledge_platform/corpus.py",
+  "purpose": "PDF export of synthetic seed; not PDF ingestion",
+  "reportlab_version": "4.5.1",
+  "font_sha256": "525979822591a3447cfc49d943d6f7683508e25543407871c0ed8fed05fd2bd9",
+  "font_embedding_flags": 8,
+  "documents": [
+    {
+      "id": "DOC-001",
+      "file": "DOC-001.pdf",
+      "version": "1",
+      "title": "Очистка фильтра",
+      "model": "X",
+      "allowed_roles": [
+        "operator",
+        "engineer"
+      ],
+      "pages": 1,
+      "text_sha256": "55ae3e764aa19225ec1fb2289103f05a4ab07a63df47b4519c23adf193bd73bb",
+      "pdf_sha256": "e5fbf57e7b5e65e9ff52b3fe514ef883bbd3f2d9bb7f9d950a8def4a374083f9"
+    },
+    {
+      "id": "DOC-002",
+      "file": "DOC-002.pdf",
+      "version": "1",
+      "title": "Замена уплотнителя",
+      "model": "X",
+      "allowed_roles": [
+        "operator",
+        "engineer"
+      ],
+      "pages": 1,
+      "text_sha256": "15114ed987e7161c41e7f516e21b5a9b110234258a3152dba9adeabe9473b72d",
+      "pdf_sha256": "2cca400fd553367a4fa16a64801c0c01ba0ca5b4d55c46a187a24ffd66842d36"
+    },
+    {
+      "id": "DOC-003",
+      "file": "DOC-003.pdf",
+      "version": "1",
+      "title": "Очистка камеры",
+      "model": "X",
+      "allowed_roles": [
+        "operator",
+        "engineer"
+      ],
+      "pages": 1,
+      "text_sha256": "57246ce9376d2ca912d6d06a3ef33819603504efffd286939da63820eb699888",
+      "pdf_sha256": "99bb6e45f0a6be1b2f41458f95f712666d7a8d2f41cbbbf529a4c1da3a946a22"
+    },
+    {
+      "id": "DOC-004",
+      "file": "DOC-004.pdf",
+      "version": "1",
+      "title": "Закрытая настройка датчика",
+      "model": "X",
+      "allowed_roles": [
+        "engineer"
+      ],
+      "pages": 1,
+      "text_sha256": "5571b6135786fd4d8ac8100a0b2efc47e4a2a49c34527661926fb2ebe00589dd",
+      "pdf_sha256": "953d505d31ce4c4d0c7479b06b7308edcc4724928bcf750c332e0bb7eaa9439d"
+    },
+    {
+      "id": "DOC-005",
+      "file": "DOC-005.pdf",
+      "version": "1",
+      "title": "Очистка дренажа",
+      "model": "Y",
+      "allowed_roles": [
+        "operator",
+        "engineer"
+      ],
+      "pages": 1,
+      "text_sha256": "24af0ab53c53c8b635d703c2cdd0b514e1b4c544e7adb0726beecff5c7745e92",
+      "pdf_sha256": "86514df50c97129830395ba95edcd1bf179d7be735624b84e97f462f0c0334a0"
+    },
+    {
+      "id": "DOC-006",
+      "file": "DOC-006.pdf",
+      "version": "1",
+      "title": "Уход за корпусом",
+      "model": "Y",
+      "allowed_roles": [
+        "operator",
+        "engineer"
+      ],
+      "pages": 1,
+      "text_sha256": "8ae158c15674681ee85c760121a0788d059f4f883257fb642faac4e35fbc91b3",
+      "pdf_sha256": "666ad0200e8191e0df6804e8c5ff1ee1e3d78dc8e1fbc3e3161f7f471a36fdf5"
+    },
+    {
+      "id": "DOC-007",
+      "file": "DOC-007.pdf",
+      "version": "1",
+      "title": "Осмотр вентилятора",
+      "model": "Y",
+      "allowed_roles": [
+        "engineer"
+      ],
+      "pages": 1,
+      "text_sha256": "6eb28f23da1667daf236473a2ea886f120fea5f07d4964058e69bb49a150d14b",
+      "pdf_sha256": "0cd646fdff772a9c5447dad30585c3e7c4cc76c2c78ea7b14f139772b334b71a"
+    },
+    {
+      "id": "DOC-008",
+      "file": "DOC-008.pdf",
+      "version": "1",
+      "title": "Очистка конденсатора",
+      "model": "Y",
+      "allowed_roles": [
+        "engineer"
+      ],
+      "pages": 1,
+      "text_sha256": "00c688609898f05a7a92e63c6632b8dc97622ef62a2212cf7a93431e872087ae",
+      "pdf_sha256": "070e89780e2ce5c0c97c59c6f962426cd3a49e6fb22a3ca91bc31e9d6bfec0cc"
+    },
+    {
+      "id": "DOC-009",
+      "file": "DOC-009.pdf",
+      "version": "1",
+      "title": "Очистка полок",
+      "model": "Z",
+      "allowed_roles": [
+        "operator",
+        "engineer"
+      ],
+      "pages": 1,
+      "text_sha256": "731900b9db82529f4d22af2ddc7d3ccd3a9c495eb0bd17f2d332b2cf232ab264",
+      "pdf_sha256": "94236cf4095028d542415835d3dbae316298196e888162593ecc40538934b0f2"
+    },
+    {
+      "id": "DOC-010",
+      "file": "DOC-010.pdf",
+      "version": "1",
+      "title": "Уход за панелью",
+      "model": "Z",
+      "allowed_roles": [
+        "operator",
+        "engineer"
+      ],
+      "pages": 1,
+      "text_sha256": "af1fa059d907eddf90d3991034cfde832ba92a44a2f48bb8a8aedf03e3c4cdaa",
+      "pdf_sha256": "c6eda6658a4b20ac3bc78c92f7a442ae174edcfc512f9559e67a85730e5e803f"
+    },
+    {
+      "id": "DOC-011",
+      "file": "DOC-011.pdf",
+      "version": "1",
+      "title": "Осмотр креплений",
+      "model": "Z",
+      "allowed_roles": [
+        "engineer"
+      ],
+      "pages": 1,
+      "text_sha256": "6dc4e9ed1651cbd1f9ce3027cac42333f140d54811a27b283e29b3d87ce56fbb",
+      "pdf_sha256": "005346fc76bb8e343d7a33765edd73dcdcf6c701a2b6fc5b877fd826e88520bf"
+    },
+    {
+      "id": "DOC-012",
+      "file": "DOC-012.pdf",
+      "version": "1",
+      "title": "Плановый внешний осмотр",
+      "model": "Z",
+      "allowed_roles": [
+        "operator",
+        "engineer"
+      ],
+      "pages": 1,
+      "text_sha256": "83a585ff157ed95019a65a6b01e65dc14edea805328cb6c10debc41d9da0dde8",
+      "pdf_sha256": "77c50feaea5185d4795806a79c371576ee7e77342c9fd4473849fa858555aecb"
+    }
+  ]
+}

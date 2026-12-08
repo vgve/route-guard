@@ -1,0 +1,28 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Runtime data, models and generated evidence
+/data/
+/models/
+/artifacts/
+/logs/
+*.log
+
+# Local tools
+.DS_Store
+.idea/
+.vscode/

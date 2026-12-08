@@ -1,0 +1,106 @@
+name: secure-knowledge-platform
+
+services:
+  postgres:
+    # Verified linux/arm64/v8 manifest from postgres:17-bookworm, 2026-12-08.
+    image: postgres@sha256:f3f92abad8b8105cb7e2bb5d76433640025be3221ce9758ba0ebcf0e115a73a9
+    platform: linux/arm64
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-knowledge_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-knowledge_platform}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  neo4j:
+    # neo4j:5.26-community, verified ARM64 manifest.
+    image: neo4j@sha256:a7f4a477fdf946f2691a1ebabc23213f7fcb539303d57a5dc0a89f4049073ce6
+    platform: linux/arm64
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+      NEO4J_dbms_usage__report_enabled: "false"
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j_data:/data
+    mem_limit: 1536m
+
+  qdrant:
+    # qdrant/qdrant:v1.13.4, verified ARM64 manifest.
+    image: qdrant/qdrant@sha256:3dca702100fee14a814f65a13d561b839a895e56b1f481b98a2a05091aafcea5
+    platform: linux/arm64
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    mem_limit: 768m
+
+  jaeger:
+    # jaegertracing/all-in-one:1.76.0; local ephemeral traces only.
+    image: jaegertracing/all-in-one@sha256:6ecdbc53defdcc67e5be4721a6e709c1056206ce63d99f2db75b772dddef0e93
+    platform: linux/arm64
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      MEMORY_MAX_TRACES: "2000"
+    ports:
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4318:4318"
+    mem_limit: 384m
+
+  prometheus:
+    # prom/prometheus:v3.8.0
+    image: prom/prometheus@sha256:cc649966cfe845a1d1b1c8b396fa4e530f4298fdafaa27793d9e501797238456
+    platform: linux/arm64
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=2d"
+      - "--storage.tsdb.retention.size=256MB"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../data/secrets/metrics-token:/run/secrets/metrics-token:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    mem_limit: 384m
+
+  grafana:
+    # grafana/grafana:12.3.0
+    image: grafana/grafana@sha256:fb238b17317d9dc532b5dd9008862e3a5c1a248da2c27f420446d3e068a79c46
+    platform: linux/arm64
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    mem_limit: 512m
+
+volumes:
+  postgres_data:
+  neo4j_data:
+  qdrant_data:
+  prometheus_data:
+  grafana_data:

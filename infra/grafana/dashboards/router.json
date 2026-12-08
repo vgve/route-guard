@@ -1,0 +1,34 @@
+{
+  "uid": "secure-router",
+  "title": "Secure Semantic Router",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {"from": "now-15m", "to": "now"},
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "Completed RPS (including refusals)",
+      "datasource": {"type": "prometheus", "uid": "local-prometheus"},
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "targets": [{"expr": "sum by (route, outcome) (rate(router_requests_total[1m]))", "legendFormat": "{{route}} / {{outcome}}", "refId": "A"}]
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "p95 query latency (seconds)",
+      "datasource": {"type": "prometheus", "uid": "local-prometheus"},
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (route, le) (rate(router_request_seconds_bucket[1m])))", "legendFormat": "{{route}}", "refId": "A"}]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Workflow stage duration p95 (seconds)",
+      "datasource": {"type": "prometheus", "uid": "local-prometheus"},
+      "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (node, le) (rate(router_node_seconds_bucket[1m])))", "legendFormat": "{{node}}", "refId": "A"}]
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Retries",
+      "datasource": {"type": "prometheus", "uid": "local-prometheus"},
+      "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+      "targets": [{"expr": "sum by (route) (increase(router_retries_total[1m]))", "legendFormat": "{{route}}", "refId": "A"}]
+    }
+  ]
+}
