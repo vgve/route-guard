@@ -28,3 +28,5 @@
 | OFF-01 | Offline | После подготовки E2E с ограниченным внешним доступом; метод и ограничения записаны |
 | REP-01 | Reproducibility | Lockfile, pinned model revision и image digests с ARM64 evidence |
 | DOC-01 | Защита | C4 L1–4, Deployment/Sequence/ER, ADR с 3 альтернативами, demo 5–7 минут |
+| PDF-01 | Индексация PDF | Текст извлекается из файлов; manifest ACL, SHA-256, page/chunk provenance; прежний индекс сохраняется |
+| GEN-01 | Опциональная локальная LLM | ENABLE_GENERATION=1 вызывает Ollama только после успешного разрешённого PDF retrieval; pinned digest, deadline 30 s, server citations; при ошибке исходные items сохраняются |

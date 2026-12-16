@@ -96,11 +96,15 @@ Live tests временно блокируют `tickets` для проверки
 
 ## Запуск API и UI
 
-Проверенный запуск:
+Запуск в retrieval-only режиме (генерация отключена):
 
 ```bash
 ENABLE_ROUTER=1 ALL_SOURCES=1 ENABLE_TELEMETRY=1 ROUTING_THRESHOLD=0.87 ROUTING_MARGIN=0.035 uv run --frozen --env-file .env uvicorn knowledge_platform.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
 ```
+
+Для текущего демо с LLM сначала запустите
+[локальную Ollama/Qwen3](ollama.md), затем добавьте к этой команде
+`ENABLE_GENERATION=1`. Режим отображается в UI и `/api/info`.
 
 Открыть <http://127.0.0.1:8000>. Browser load проверен. Пользователь выбирает
 operator/engineer и вводит свой локальный пароль. Token хранится только в RAM

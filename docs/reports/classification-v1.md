@@ -1,5 +1,9 @@
 # Classification baseline v1 — 2026-12-08
 
+Отчёт оценивает encoder-маршрутизатор, а не текст ответа генеративной LLM.
+С 2026-12-15 к успешному PDF-поиску добавлена опциональная Ollama;
+её проверки описаны в [generation-v1](generation-v1.md).
+
 Реальный CPU encoder `intfloat/multilingual-e5-small`,
 revision `614241f622f53c4eeff9890bdc4f31cfecc418b3`.
 Sentence-transformers 5.7.0 / torch 2.15.0 / Python 3.12.16, macOS arm64.

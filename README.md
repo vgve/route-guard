@@ -6,6 +6,9 @@ RouteGuard направляет запросы на естественном я�
 и возвращает структурированный результат. Локальный multilingual encoder
 распознаёт намерение, LangGraph управляет выполнением, а серверные политики
 контролируют доступ к маршрутам и данным.
+Для PDF-поиска подключена локальная генеративная LLM **Qwen3 1.7B через Ollama**:
+при `ENABLE_GENERATION=1` приложение дополняет выдержки кратким ответом со ссылкой
+на страницу. Маршрутизация выполняется отдельным encoder, независимо от LLM.
 
 Пример предметной области — обслуживание оборудования: статусы заявок,
 поиск инструкций и связанные с моделями регламенты.
@@ -47,14 +50,18 @@ flowchart TD
     ACL --> Vector[Qdrant · Instructions]
     ACL --> Graph[Neo4j · Regulations]
     SQL --> Result[Structured response]
-    Vector --> Result
+    Vector --> Checked[Data ACL and output validation]
+    Checked --> Generate{"PDF ok + ENABLE_GENERATION=1?"}
+    Generate -->|Yes| Ollama[Local Ollama · Qwen3 1.7B]
+    Generate -->|No| Result
+    Ollama -->|Answer or original excerpts on failure| Result
     Graph --> Result
 ```
 
 | Маршрут | Источник | Пример запроса | Ответ |
 | --- | --- | --- | --- |
 | `ticket_status` | PostgreSQL | «Какой статус заявки ТО-104?» | Карточка заявки |
-| `instruction_search` | Qdrant | «Как очистить фильтр?» | Выдержки с ID документов и similarity score |
+| `instruction_search` | Qdrant; optional Ollama | «Как очистить фильтр?» | PDF-выдержки, страницы, similarity; при включённой LLM — ответ с citation |
 | `equipment_regulations` | Neo4j | «Какие регламенты относятся к модели X?» | Документы и пути связей с оборудованием |
 
 Маршрутизация использует cosine similarity по примерам намерений.
@@ -68,6 +75,7 @@ flowchart TD
 | --- | --- |
 | API и workflow | Python 3.12, FastAPI, LangGraph |
 | Embeddings | `intfloat/multilingual-e5-small`, CPU |
+| Генеративный ответ по PDF | Ollama, `qwen3:1.7b` Q4_K_M, Metal; pinned model digest |
 | Хранилища | PostgreSQL, Qdrant, Neo4j |
 | Наблюдаемость | OpenTelemetry, Jaeger, Prometheus, Grafana |
 | Окружение | uv, Docker Compose; macOS + Colima |
@@ -78,13 +86,17 @@ flowchart TD
 Пошаговая подготовка Python-окружения, локальной модели, credentials,
 контейнеров и seed описана в [руководстве по запуску](docs/runbooks/local-macos.md).
 
-После подготовки окружения выполните из корня репозитория:
+Для режима, показанного в актуальном видео, подготовьте и запустите
+[Ollama с локальной моделью](docs/runbooks/ollama.md), затем выполните:
 
 ```bash
 DOCKER_CONTEXT=colima-secure-router docker-compose --env-file .env -f infra/compose.yaml --progress quiet up -d --pull never
 uv run --frozen --env-file .env python -m knowledge_platform.ready
-ENABLE_ROUTER=1 ALL_SOURCES=1 ENABLE_TELEMETRY=1 ROUTING_THRESHOLD=0.87 ROUTING_MARGIN=0.035 uv run --frozen --env-file .env uvicorn knowledge_platform.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+ENABLE_GENERATION=1 ENABLE_ROUTER=1 ALL_SOURCES=1 ENABLE_TELEMETRY=1 ROUTING_THRESHOLD=0.87 ROUTING_MARGIN=0.035 uv run --frozen --env-file .env uvicorn knowledge_platform.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
 ```
+
+Для режима только с результатами поиска задайте `ENABLE_GENERATION=0`.
+Без этого флага генерация также отключена. `/api/info` показывает активный режим.
 
 | Интерфейс | Адрес |
 | --- | --- |
@@ -128,9 +140,10 @@ RUN_LIVE_SQL=1 RUN_LIVE_FULL=1 RUN_LIVE_GENERATION=1 uv run --frozen --group pdf
 Новая коллекция `instructions_pdf_v1` не изменяет старую `instructions_v1`.
 Порядок индексации описан в [руководстве](docs/runbooks/pdf-search.md).
 
-Автоматизированный browser-прогон охватывает 9 сцен: маршруты, права доступа,
-уточнение, retry trace и метрики. [Руководство по записи демо](docs/runbooks/record-demo.md)
-описывает создание видео с русской озвучкой.
+Актуальное видео v4 охватывает 10 сцен: маршруты, права доступа, PDF и Ollama,
+уточнение, retry trace, timeout/recovery модели и метрики.
+Длительность 6:40, без звука; русский текст выступления предоставлен отдельно.
+[Руководство по записи демо](docs/runbooks/record-demo.md).
 
 ## Структура проекта
 
@@ -149,6 +162,9 @@ docs/                   Архитектура, спецификации, ADR и
 - [Архитектурные решения](docs/adr/README.md)
 - [API, маршрутизация и авторизация](docs/specs/router.md)
 - [Локальное окружение](docs/runbooks/local-macos.md)
+- [Ollama: настройка и запуск](docs/runbooks/ollama.md)
+- [Ollama: архитектурное решение](docs/adr/0007-optional-local-generation.md)
+- [Ollama: фактические проверки](docs/reports/generation-v1.md)
 - [Проверка offline-режима](docs/runbooks/offline.md)
 - [История изменений](CHANGELOG.md)
 

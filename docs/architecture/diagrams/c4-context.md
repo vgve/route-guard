@@ -1,6 +1,7 @@
 # C4 Level 1 — Context
 
-Target MVP, реализация поэтапная. В runtime внешние API отсутствуют.
+Локальный MVP с опциональным генеративным ответом по PDF. В runtime внешние
+облачные API не используются; Ollama — локальный компонент системы.
 
 ```mermaid
 flowchart LR

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Documentation — current LLM mode (2026-12-16)
+- Ollama отражена в вводном описании, стеке, README/C4 dataflow и команде запуска демо.
+- API contract обновлён: generation, citations, флаг и таймауты 15/45/30 секунд.
+- Старые ADR явно отмечены как история; актуальный FAQ описывает обе модели.
+- Baseline-отчёты отделены от проверок генеративного режима.
+
 ### Added — PDF retrieval and optional local generation (2026-12-15)
 - Индексация текста из PDF в отдельную коллекцию Qdrant; page/hash provenance,
   trusted manifest ACL, повторный запуск без перезаписи старого индекса.

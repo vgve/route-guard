@@ -4,7 +4,8 @@
 
 Ниже — локальная MVP architecture. Все три handlers проверены с настоящей
 моделью и БД, включая clarification/retry. Positive browser flow проверен
-в rehearsal/video-v2; новое расширение Ollama описано отдельно в ADR-0007.
+в video-v4, включая PDF и Ollama timeout/recovery; расширение описано
+в [ADR-0007](../adr/0007-optional-local-generation.md).
 Jaeger traces, Prometheus scrape и Grafana dashboard проверены через реальные API.
 Источники не подменяют друг друга при недоступности.
 

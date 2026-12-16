@@ -1,5 +1,9 @@
 # Load baseline v1 — macOS, 2026-12-08
 
+> Исторический прогон без генерации, до PDF ingestion/Ollama.
+> Текущий генеративный режим описан в [generation-v1](generation-v1.md);
+> приведённые ниже RPS/latency относятся к конфигурации этого прогона.
+
 ## Условия
 
 macOS 15.7.1. Фактический CPU по `sysctl`: **Apple M4 Pro, 14 logical cores**, RAM 24 GiB.

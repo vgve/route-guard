@@ -1,4 +1,4 @@
-# Контракт первого среза и последующих расширений
+# Контракт API, маршрутизации и локальной генерации
 
 ## HTTP API (все три sources проверены)
 
@@ -42,7 +42,27 @@ busy → 429, source unavailable → 503. ALL_SOURCES=1 включает все 
 SQL-only compatibility mode даёт 501 для остальных. Trace ID берётся из
 настоящего OpenTelemetry context и связывает ответ с Jaeger trace.
 `GET /metrics` требует отдельный service token; user bearer туда не подходит.
-`GET /api/info` сообщает только demo_mode, без секретов.
+`GET /api/info` сообщает `demo_mode` и `generation_enabled`, без секретов.
+
+### PDF и генеративный ответ
+
+`instruction_search` читает `instructions_pdf_v1`. Каждый `source` содержит
+`system=qdrant`, `id`, `version`, `format=pdf`, `file`, `page`, `sha256`, `chunk_id`.
+
+При `ENABLE_GENERATION=1`, успешном PDF retrieval и непустых `items`
+в ответ добавляется объект `generation`:
+
+- `status`: `ok`, `unavailable` или `insufficient_context`;
+- `model`: `qwen3:1.7b`;
+- при `ok`: `model_digest`, `text`, `citations` с PDF provenance от сервера.
+
+`ENABLE_GENERATION=0` или отсутствие флага оставляет режим retrieval-only,
+без поля `generation`. SQL/graph, clarification, forbidden, not_found
+не вызывают LLM. Генератор обращается к локальной Ollama на `127.0.0.1:11434`,
+сверяет pinned digest до передачи лучшей разрешённой выдержки.
+Недоступность модели/невалидный ответ сохраняют `status=ok` и исходные `items`;
+`generation.status=unavailable` сообщает об исходе отдельного этапа.
+Полный протокол: [ADR-0007](../adr/0007-optional-local-generation.md).
 
 ## Routing protocol
 
@@ -67,7 +87,10 @@ selective accuracy = correct_selected/selected (null при нуле selected).
 ## Workflow и состояние
 
 `authenticate → validate_input → classify → clarify / unsupported / authorize`
-`authorize → execute_handler → bounded_retry / error / validate_output → response`.
+`authorize → execute_handler → bounded_retry / error / validate_output`.
+
+После `validate_output`: успешный PDF + включённый флаг → `generate_answer → response`;
+остальные случаи → `response`. При `generation=unavailable` поиск остаётся успешным.
 
 LangGraph state живёт во время invocation. Между HTTP запросами сохраняется
 только clarification tuple (masked query, candidates, owner, deadline) в
@@ -80,7 +103,11 @@ Lazy cleanup при следующей операции; restart всё удал
 
 Handler: 3 s/attempt; SQL connect 2 s, statement 2 s; максимум 2 попытки
 с delay 100 ms. Retry только connectivity, query cancellation, serialization.
-Auth/schema errors постоянные. HTTP orchestration budget 15 s, однако Python
+Auth/schema errors постоянные. HTTP orchestration budget — 15 s без генерации,
+45 s при `ENABLE_GENERATION=1`. Ollama: одна попытка, общий deadline 30 s
+на проверку модели и генерацию, до 320 output tokens и 32 KiB HTTP response.
+Возврат к исходным выдержкам не является повторной попыткой handler.
+Python
 не гарантирует остановку нативной CPU inference по asyncio timeout; нужен
 отдельный замер/контроль на следующем этапе. Один concurrent query, остальные
 получают busy; высокая пропускная способность не обещается.

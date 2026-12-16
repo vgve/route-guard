@@ -112,21 +112,24 @@ host/VM и native libraries проверяются отдельным этапо
 «Получен локальный POC со state в памяти. Следующий этап — расширение validation
 и новый holdout. Видео демонстрирует рабочий путь и дополняет тесты и отчёты».
 
-## Короткие ответы на вопросы комиссии
+## Короткие ответы на вопросы комиссии — актуальная версия
 
-- **Где ИИ без LLM?** Pretrained encoder и cosine routing; performance/quality
-  измерены отдельно. Keyword matcher используется только для извлечения ID.
+- **Какие модели используются?** Multilingual-e5-small выполняет semantic routing
+  и embeddings для PDF. Qwen3 1.7B через Ollama формирует ответ по разрешённой
+  PDF-выдержке при `ENABLE_GENERATION=1`. Keyword matcher извлекает ID.
 - **Где нелинейность?** Clarify/unsupported/authorize branches и bounded retry
   loop — реальные conditional edges LangGraph, не линейная обёртка.
 - **Почему три БД?** Три разные задачи и response contracts. Для production
   такого малого корпуса возможен PostgreSQL-only, альтернативы сохранены в ADR.
 - **Что значит отказоустойчивость?** Ограниченное восстановление от transient
   failures и controlled errors. HA и crash recovery не реализованы.
-- **Почему нет GraphRAG/LLM serving?** Выбрана отдельно согласованная тема.
-  Lookup и Neo4j не выдаются за выполнение GraphRAG-критерия.
+- **Где LLM serving?** Локальный Ollama service на `127.0.0.1:11434`, Qwen3 1.7B,
+  Q4_K_M и закреплённый digest. См. [runbook](runbooks/ollama.md).
+  Neo4j выполняет graph lookup; это отдельный маршрут, не GraphRAG.
 - **Как устроен closed contour?** Нет внешнего runtime API; artifacts подготовлены.
   Строгая сетевая изоляция — отдельная не выполненная проверка.
 - **Что улучшать первым?** Quality dataset/holdout v2 и bounded queue при
   необходимости concurrency, затем durable state и industrial identity.
-- **Почему нет tokens/sec?** Генерации токенов нет; используются route RPS,
-  latency, coverage, selective accuracy и retry/error metrics.
+- **Что измерено?** Для routing baseline — RPS, latency, coverage, selective
+  accuracy и retry/error metrics. Для Ollama проверены настоящий ответ,
+  PDF citation, timeout и recovery; отдельный tokens/sec benchmark — следующий этап.

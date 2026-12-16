@@ -4,10 +4,14 @@
 - Дата: 2026-12-08
 - Заменяет: ADR-0001/0002 (proposed), ADR-0003 (accepted).
 - Требования: ROUTE-01/02, DATA-01/02/03, FLOW-01, OFF-01.
+- Дополнен 2026-12-15: [ADR-0007](0007-optional-local-generation.md) вводит
+  локальную Ollama для ответа по PDF; encoder остаётся маршрутизатором.
 
 ## Контекст
 
-Автор выбрал отдельно согласованную тему routing без LLM. Нужен небольшой
+На этапе 2026-12-08 автор выбрал отдельно согласованную тему routing без LLM.
+Этот baseline позднее дополнен генеративным режимом; исходные критерии решения:
+небольшой
 демонстрируемый end-to-end на M4/24 GiB, не имитация GraphRAG.
 
 | Вариант | Плюсы | Минусы |
@@ -32,7 +36,8 @@ revision `614241f622f53c4eeff9890bdc4f31cfecc418b3` (HF metadata провере�
 MIT указан в metadata; model card и поставляемую лицензию сохранить при загрузке.
 CPU, float32, normalized 384-dimensional embeddings, max 512 tokens.
 Для routing оба текста имеют prefix `query:`, для retrieval документ — `passage:`.
-ARM64 CPU inference проверен 2026-12-08; нагрузочная latency ещё не измерена.
+ARM64 CPU inference проверен 2026-12-08; результаты последующей нагрузки
+зафиксированы в [load-v1](../reports/load-v1.md) для режима без генерации.
 
 ## Последствия
 
