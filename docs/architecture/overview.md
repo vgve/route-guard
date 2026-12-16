@@ -3,13 +3,15 @@
 ## Статус и границы
 
 Ниже — локальная MVP architecture. Все три handlers проверены с настоящей
-моделью и БД, включая clarification/retry. UI load/negative login проверены;
-positive UI flow пока требует ручной проверки владельцем.
+моделью и БД, включая clarification/retry. Positive browser flow проверен
+в rehearsal/video-v2; новое расширение Ollama описано отдельно в ADR-0007.
 Jaeger traces, Prometheus scrape и Grafana dashboard проверены через реальные API.
 Источники не подменяют друг друга при недоступности.
 
 Один модульный Python backend, один worker process; LangGraph — фиксированный
-state machine. Нет agents, LLM, GraphRAG, OCR и производственного SSO.
+state machine. Нет agents, GraphRAG, OCR и производственного SSO.
+Генерация по умолчанию отключена; `ENABLE_GENERATION=1` подключает native Ollama
+после PDF retrieval/ACL/output validation. Модель не принимает решений о правах.
 Classifier хранит example embeddings в RAM, Qdrant обслуживает только инструкции.
 
 ## Права

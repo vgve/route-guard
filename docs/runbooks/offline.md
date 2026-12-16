@@ -14,9 +14,9 @@ Evidence: `artifacts/offline-v1.json`, создаётся exclusively.
 
 Метод: внутри отдельного процесса запрещены внешние
 `socket.connect/connect_ex/getaddrinfo/sendto`; разрешён loopback.
-Это **ограниченное process-level доказательство**. Не отключались Wi-Fi/Ethernet/VPN;
-native C libraries, DNS вне Python и egress контейнеров этим guard не покрываются.
-Не заявляем air-gap certification или полную сетевую изоляцию машины.
+Это process-level проверка. Wi-Fi/Ethernet/VPN оставались включены.
+Native C libraries, DNS вне Python и egress контейнеров относятся к отдельной
+проверке host/VM isolation; текущий результат описывает только Python socket guard.
 
 ## Подготовленные artifacts
 

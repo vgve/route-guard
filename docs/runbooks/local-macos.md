@@ -81,7 +81,7 @@ uv run --frozen --env-file .env python -m knowledge_platform.evaluate test --mod
 
 Файлы создаются exclusively. Не перезаписывать историю ради повторного запуска;
 задавать новые `--parameters`/`--output`. Test не использовать для tuning.
-Параметры v1: threshold=.87, margin=.035. Результат ограничен:
+Параметры v1: threshold=.87, margin=.035. Результаты и методика:
 [baseline report](../reports/classification-v1.md).
 
 ```bash
@@ -133,8 +133,8 @@ uv sync --frozen
 uv run --frozen --env-file .env python -m knowledge_platform.prepare services
 DOCKER_CONTEXT=colima-secure-router docker-compose --env-file .env -f infra/compose.yaml --progress quiet up -d
 uv run --frozen --env-file .env python -m knowledge_platform.ready
-ALL_SOURCES=1 uv run --frozen --env-file .env python -m knowledge_platform.seed
-RUN_LIVE_SQL=1 RUN_LIVE_FULL=1 uv run --frozen --env-file .env python -m unittest discover -s tests -v
+ALL_SOURCES=1 uv run --frozen --group pdf --env-file .env python -m knowledge_platform.seed
+RUN_LIVE_SQL=1 RUN_LIVE_FULL=1 uv run --frozen --group pdf --env-file .env python -m unittest discover -s tests -v
 ```
 
 `services` добавляет missing random secrets и metrics-token file, не печатает

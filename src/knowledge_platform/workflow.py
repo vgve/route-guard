@@ -22,7 +22,7 @@ class State(TypedDict, total=False):
     result: dict
 
 
-def build_workflow(identity, router, handlers, telemetry=None):
+def build_workflow(identity, router, handlers, telemetry=None, generator=None):
     pending = ExpiringStore[tuple[str, tuple[str, ...]]](ttl=300)
 
     def authenticate(state):
@@ -107,11 +107,27 @@ def build_workflow(identity, router, handlers, telemetry=None):
         result = state.get("result") or {"status": state["outcome"]}
         return {"result": {**result, "route": state.get("route")}}
 
+    def after_validation(state):
+        if (
+            generator is not None and state["outcome"] == "ok"
+            and state["route"] == "instruction_search" and state["result"]["items"]
+        ):
+            return "generate_answer"
+        return "response"
+
+    async def generate_answer(state):
+        answer = await generator.generate(state["query"], state["result"]["items"])
+        return {
+            "result": {**state["result"], "generation": answer},
+            "outcome": "generation_" + answer["status"],
+        }
+
     graph = StateGraph(State)
     nodes = {
         "authenticate": authenticate, "validate_input": validate, "classify": classify,
         "clarify": clarify, "authorize": authorize, "execute_handler": execute,
         "bounded_retry": retry, "validate_output": validate_output, "response": response,
+        "generate_answer": generate_answer,
     }
     for name, function in nodes.items():
         graph.add_node(name, telemetry.wrap(name, function) if telemetry else function)
@@ -134,6 +150,9 @@ def build_workflow(identity, router, handlers, telemetry=None):
     })
     graph.add_edge("bounded_retry", "execute_handler")
     graph.add_edge("clarify", "response")
-    graph.add_edge("validate_output", "response")
+    graph.add_conditional_edges("validate_output", after_validation, {
+        "generate_answer": "generate_answer", "response": "response",
+    })
+    graph.add_edge("generate_answer", "response")
     graph.add_edge("response", END)
     return graph.compile()

@@ -34,46 +34,12 @@ async def main():
 
 
 async def seed_documents():
-    import httpx
     from neo4j import AsyncGraphDatabase
 
     from knowledge_platform.corpus import DOCUMENTS, EQUIPMENT, PUBLIC
-    from knowledge_platform.retrieval import COLLECTION
-    from knowledge_platform.routing import EmbeddingRouter
+    from knowledge_platform.ingest_pdf import index_pdfs
 
-    encoder = EmbeddingRouter(os.environ["MODEL_PATH"], .87, .035)
-    vectors = encoder.model.encode(
-        ["passage: " + doc["title"] + ". " + doc["text"] for doc in DOCUMENTS],
-        normalize_embeddings=True,
-    )
-    async with httpx.AsyncClient(
-        base_url="http://127.0.0.1:6333", headers={"api-key": os.environ["QDRANT_API_KEY"]},
-        timeout=10, trust_env=False,
-    ) as client:
-        response = await client.get(f"/collections/{COLLECTION}")
-        if response.status_code == 404:
-            response = await client.put(f"/collections/{COLLECTION}", json={
-                "vectors": {"size": 384, "distance": "Cosine"},
-            })
-        response.raise_for_status()
-        existing = await client.post(f"/collections/{COLLECTION}/points", json={
-            "ids": list(range(1, len(DOCUMENTS) + 1)), "with_payload": True,
-        })
-        existing.raise_for_status()
-        by_id = {p["id"]: p["payload"] for p in existing.json()["result"]}
-        points = []
-        for index, (doc, vector) in enumerate(zip(DOCUMENTS, vectors, strict=True), 1):
-            payload = {**doc, "version": "1"}
-            if index in by_id:
-                if by_id[index] != payload:
-                    raise ValueError("existing_seed_payload_differs_no_overwrite")
-                continue
-            points.append({"id": index, "vector": vector.tolist(), "payload": payload})
-        if points:
-            response = await client.put(
-                f"/collections/{COLLECTION}/points?wait=true", json={"points": points}
-            )
-            response.raise_for_status()
+    await index_pdfs()
     async with AsyncGraphDatabase.driver(
         "bolt://127.0.0.1:7687", auth=("neo4j", os.environ["NEO4J_PASSWORD"]),
         telemetry_disabled=True,

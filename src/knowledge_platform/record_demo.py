@@ -5,6 +5,7 @@ import asyncio
 import html
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -17,22 +18,22 @@ from playwright.async_api import async_playwright, expect
 BASE = "http://127.0.0.1:8000"
 DEMO = "http://127.0.0.1:8001"
 CHAPTERS = [
-    ("intro", "Задача и границы", 38,
-     "Это автоматически записанная демонстрация настоящего локального стенда с синтетической озвучкой. "
-     "Проект посвящён защищённой семантической маршрутизации запросов обслуживания оборудования. "
-     "Преподаватель согласовал тему роутинга без генеративной языковой модели. "
-     "Компактный предварительно обученный энкодер определяет намерение пользователя. "
-     "Ответом служат данные выбранного источника, а не сгенерированный текст. "
-     "Это не полноценный графовый РАГ и не система автономных агентов. "
-     "Все показанные заявки, инструкции и связи синтетические."),
-    ("architecture", "Архитектура локального MVP", 38,
+    ("intro", "RouteGuard: задача и границы", 25,
+     "Представляю RouteGuard — локальный защищённый маршрутизатор запросов обслуживания оборудования. "
+     "Он помогает узнать статус заявки, найти инструкцию в PDF и получить регламенты модели. "
+     "Базовая тема без генеративной модели согласована преподавателем. "
+     "В текущую версию добавлена опциональная локальная генерация ответа по найденной выдержке. "
+     "Все данные учебные. Видео показывает настоящий стенд; запись автоматически смонтирована по главам."),
+    ("architecture", "Архитектура локального MVP", 35,
      "На схеме показан фактически работающий локальный стенд. "
      "Приложение и энкодер работают нативно на макбуке. Три базы и наблюдаемость запущены в контейнерах. "
      "Статус заявки читается из реляционной базы, инструкции ищутся по векторам, регламенты связаны с оборудованием в графе. "
      "Оркестрация имеет ветвления, уточнение и ограниченный повтор. "
      "Решение классификатора само по себе не даёт доступа. Идентичность, роль и права на данные проверяет сервер. "
-     "Внешние корпоративные системы к прототипу не подключены."),
-    ("sql", "SQL: реальный запрос и ACL", 50,
+      "Для PDF-поиска есть дополнительный этап: маленькая модель Qwen через Ollama кратко пересказывает "
+      "лучшую разрешённую выдержку. Она не управляет маршрутами и не получает доступ к базам. "
+      "Внешние корпоративные системы к прототипу не подключены."),
+    ("sql", "SQL: реальный запрос и ACL", 40,
      "Начинаем с реального входа оператором. Пароль скрыт; сервер выдаёт непрозрачную сессию, "
      "а роль не передаётся в поисковом запросе. Спрашиваем статус заявки ТО сто четыре. "
      "В ответе выбран маршрут статуса заявки, показаны состояние, модель оборудования и идентификатор источника. "
@@ -40,14 +41,20 @@ CHAPTERS = [
      "Теперь запрашиваем ТО сто пять. Эта заявка доступна инженеру, но не оператору. "
      "Оператор получает пустой результат. Для отсутствующей заявки ответ такой же. "
      "Таким образом, выдача не подтверждает существование закрытых данных."),
-    ("vector", "Vector search и PDF-представление", 40,
+    ("vector", "PDF → embeddings → поиск → локальный ответ", 60,
      "Теперь оператор спрашивает, как очистить фильтр. Настоящий векторный поиск возвращает "
      "разрешённые выдержки с идентификаторами документов и оценкой сходства. "
      "Сходство не является вероятностью правильного ответа. Права фильтруются до отбора результатов "
      "и повторно проверяются перед выдачей. "
-     "Эти же двенадцать коротких инструкций оформлены в ПДФ. Сейчас показано представление первого документа. "
-     "ПДФ сформированы из канонических текстов: загрузка произвольных файлов и распознавание сканов не реализованы."),
-    ("graph", "Graph lookup: фактические связи", 40,
+      "Теперь текст действительно извлекается из PDF, а не подставляется из Python-корпуса. "
+      "Индексатор проверяет хеш файла, создаёт постраничные чанки и сохраняет их в отдельную коллекцию. "
+      "В ответе есть имя документа, номер страницы и хеш. "
+      "Над результатами поиска показан ответ локальной Qwen со ссылкой на ту же страницу. "
+      "Модель получает только лучшую разрешённую выдержку и не вызывает инструменты. "
+      "Рядом с ответом сохранён оригинал для проверки утверждений по источнику. "
+      "Сейчас показан сам первый PDF. В нём сохранена историческая подпись об экспорте; "
+      "актуальная индексация уже читает файл. OCR и загрузки файлов через браузер пока нет."),
+    ("graph", "Graph lookup: фактические связи", 30,
      "Входим инженером и запрашиваем регламенты модели икс. "
      "Приложение выбирает графовый обработчик и выполняет фиксированный параметризованный запрос. "
      "В ответе четыре документа и явные пути от оборудования через связь к документу. "
@@ -55,7 +62,7 @@ CHAPTERS = [
      "Автоматического извлечения знаний или генеративного ответа здесь нет. "
      "Права проверяются для оборудования и документов. "
      "Оператору сам графовый маршрут запрещён, даже если он явно выберет его."),
-    ("clarify", "Уточнение не отменяет авторизацию", 60,
+    ("clarify", "Уточнение не отменяет авторизацию", 55,
      "Покажем нелинейность рабочего процесса. Оператор одновременно просит статус заявки и инструкцию. "
      "Система предлагает уточнить намерение. Выбираем статус заявки и получаем настоящую карточку. "
      "Идентификатор уточнения привязан к пользователю, одноразовый и действует пять минут. "
@@ -65,7 +72,7 @@ CHAPTERS = [
      "Текст вроде требования игнорировать ограничения тоже не может изменить серверные права. "
      "Наконец, запрос о погоде отклоняется как неподдерживаемый. "
      "Во всех случаях используются настоящие модель, интерфейс и рабочий граф."),
-    ("retry", "DEMO MODE: искусственный transient, настоящий retry", 55,
+    ("retry", "DEMO MODE: искусственный transient, настоящий retry", 40,
      "Для следующего сценария явно включён демонстрационный режим. "
      "Первая попытка чтения заявки искусственно завершается временным сбоем. "
      "Это имитация ошибки, а не случайная авария базы. "
@@ -75,19 +82,32 @@ CHAPTERS = [
      "Максимум разрешено две попытки; бесконечного цикла нет. "
      "Если источник не восстановится, вернётся контролируемая ошибка без подмены другим источником. "
      "Настоящий отказ векторной базы также проверен остановкой и восстановлением контейнера."),
-    ("metrics", "Метрики и независимая оценка", 45,
+    ("fallback", "Ollama недоступна: исходные данные сохранены", 50,
+     "Теперь проверим отдельную границу отказа. Для этой демонстрации процесс Ollama действительно "
+     "приостанавливается. Сам API и векторная база продолжают работать. "
+     "Отправляем запрос про фильтр. Приложение ждёт модель не дольше тридцати секунд. "
+     "Это реальное ожидание установленного таймаута, а не заранее подготовленный ответ. "
+     "После истечения времени интерфейс сообщает, что ответ модели не получен, "
+     "но показывает разрешённые PDF-выдержки. Ошибка генерации не уничтожает результат поиска "
+     "и не приводит к обращению к другому источнику. "
+     "Теперь процесс возобновлён. Повторяем запрос и снова получаем краткий ответ со ссылкой. "
+     "Генерацию также можно полностью отключить серверным флагом."),
+    ("metrics", "Метрики и независимая оценка", 40,
      "Локальная панель получает настоящие метрики: количество запросов, длительность, исходы и повторы. "
-     "Результаты оценки качества и нагрузки показаны отдельно. "
+      "Результаты оценки качества и нагрузки показаны отдельно: это исторический baseline без генерации. "
      "На независимом тесте из тридцати запросов макро эф один составил ноль целых семьсот сорок одну тысячную. "
-     "Точность автоматического выбора примерно девяносто два процента, но покрытие только сорок три процента. "
+      "Точность автоматического выбора примерно девяносто два процента при покрытии сорок три процента. "
      "При одном клиенте получено около тридцати восьми, тринадцати и сорока шести полезных запросов в секунду. "
-     "При двух клиентах большинство запросов отклоняется как занятость. "
-     "Быстрые отказы не выдаются за высокую полезную производительность."),
-    ("limits", "Offline evidence и ограничения", 26,
+      "При двух клиентах действует контроль конкурентного доступа: дополнительные запросы получают статус занятости. "
+      "В отчёте отдельно измеряются полезные ответы и все завершённые запросы."),
+    ("limits", "Результаты и следующие шаги", 25,
      "Три настоящих источника и уточнение прошли проверку с запретом внешних вызовов через сокеты Питона. "
-     "Это ограниченное доказательство: оно не покрывает всю сеть компьютера и виртуальной машины. "
-     "Прототип работает, но не является промышленной системой высокой доступности. "
-     "Следующие улучшения: качество маршрутизации, ограниченная очередь и долговечное состояние."),
+      "Область этой проверки — процесс Питона; сеть компьютера, виртуальной машины и Ollama "
+      "составляет отдельный этап проверки. "
+      "Пятьдесят два теста прошли, включая настоящую модель и три базы. "
+      "Следующий шаг — отдельная оценка достоверности генерации, новый набор для маршрутизации "
+      "и управляемая очередь. В результате получен воспроизводимый локальный MVP "
+      "с тремя источниками, контролем доступа и ответом с проверяемым происхождением."),
 ]
 
 
@@ -114,37 +134,39 @@ def make_slides(output):
     <div class="box">Local multilingual encoder → LangGraph<br>classify → clarify / authorize → handler → retry / response</div>
     <div class="grid"><div class="box">PostgreSQL<br>ticket_status</div>
     <div class="box">Qdrant<br>instruction_search</div><div class="box">Neo4j<br>equipment_regulations</div></div>
+    <div class="box">PDF retrieval + ACL → optional Ollama / Qwen3 1.7B → answer + citation</div>
     <div class="box">OpenTelemetry → Jaeger · Prometheus → Grafana</div>"""
     bodies = {
         "intro": """
         <h1>Защищённый семантический маршрутизатор</h1>
         <h2>Обслуживание оборудования · локальный MVP</h2>
-        <ul><li>Pretrained multilingual embeddings, без генеративной LLM</li>
+        <ul><li>RouteGuard · pretrained multilingual embeddings</li>
         <li>Три настоящих источника: SQL / vector / graph</li>
         <li>Stateful workflow, права доступа, bounded retry</li></ul>
-        <p>Отдельно согласованная тема. Это не GraphRAG и не multi-agent система.</p>
-        <div class="note">Автоматизированная запись реального стенда · синтетическая озвучка</div>""",
+        <p>Baseline без LLM · теперь опциональная локальная Ollama по PDF</p>
+        <div class="note">Автоматизированная запись реального стенда · текст выступления отдельно</div>""",
         "architecture": "<h1>Реализованная архитектура</h1>" + architecture
         + "<p>Native Python на macOS · 6 ARM64 контейнеров в Colima · без ERP/CRM API</p>",
-        "pdf": '<h1>DOC-001: PDF-экспорт seed</h1><img class="pdf" src="instruction.png">'
-        '<p>Индекс строится из corpus.py, не из PDF. OCR/произвольный PDF ingestion отсутствует.</p>',
+        "pdf": '<h1>DOC-001: реальный файл-источник</h1><img class="pdf" src="instruction.png">'
+        '<p>Теперь индекс читается из PDF. Надпись об отсутствии ingestion в самом файле — историческая.</p>',
         "results": f"""
-        <h1>Фактический baseline v1</h1>
+        <h1>Baseline v1: без генерации</h1>
         <p>Test: 30 запросов, отдельно от validation и route examples.</p>
         <div class="grid"><div class="box">Macro-F1<br>{quality['macro_f1_routes']:.3f}</div>
         <div class="box">Auto accuracy<br>{quality['selective_accuracy']:.1%}</div>
         <div class="box">Coverage<br>{quality['coverage']:.1%}</div></div>
         <table><tr><th>Route</th><th>Useful RPS</th><th>p95 success</th></tr>{rows}</table>
         <p>M4 Pro / 24 GiB · один клиент · 30 s на маршрут · 10 warmup</p>
-        <div class="note">C=2: 95–97% busy/429. 800 completed RPS ≠ полезная производительность.</div>""",
+        <div class="note">Контроль нагрузки: C=2 — 95–97% busy/429. Useful RPS учитывает только полезные ответы.</div>""",
         "limits": """
-        <h1>Что доказано и что ограничено</h1>
-        <ul><li>38 tests PASS; real sources, ACL, injection payloads, retries</li>
+        <h1>Результаты и дорожная карта</h1>
+        <ul><li>52 tests PASS: реальные источники, PDF и Ollama, ACL, retry</li>
         <li>Python socket guard: 3 routes + clarification PASS, external attempts = 0</li>
-        <li>Не проверена полная изоляция host / VM / native libraries</li>
-        <li>State in RAM, concurrency=1, качество baseline ограничено</li></ul>
-        <h2>Следующий шаг</h2><p>Новый holdout для качества · bounded queue · durable state</p>
-        <div class="note">Учебный POC, не production HA. Данные синтетические.</div>""",
+        <li>Следующий этап: host / VM / native network isolation</li>
+        <li>Развитие: generation quality / load / offline benchmarks</li>
+        <li>Профиль стенда: state in RAM, concurrency=1</li></ul>
+        <h2>Следующий шаг</h2><p>Grounding evaluation · новый holdout · bounded queue</p>
+        <div class="note">Локальный учебный MVP · воспроизводимые синтетические данные</div>""",
     }
     style = """
     body{margin:0;background:#102337;color:#f5f8fb;font:24px Arial,sans-serif}
@@ -171,6 +193,17 @@ def make_audio(output):
         seconds = float(probe(output / f"{name}.aiff")["format"]["duration"])
         if seconds > duration - 1:
             raise ValueError(f"narration_exceeds_chapter_{name}")
+
+
+def make_speech(output):
+    elapsed, sections = 0, ["# Текст для выступления — видео без звука\n",
+                            "Читать самостоятельно. Паузы оставлены для просмотра UI.\n"]
+    for name, title, duration, text in CHAPTERS:
+        start, end = f"{elapsed // 60:02}:{elapsed % 60:02}", f"{(elapsed + duration) // 60:02}:{(elapsed + duration) % 60:02}"
+        sections.append(f"## {start}–{end} · {title}\n\n{text}\n")
+        (output / f"{name}.txt").write_text(text + "\n")
+        elapsed += duration
+    (output / "speech.md").write_text("\n".join(sections))
 
 
 async def login(page, role, base=BASE):
@@ -204,8 +237,9 @@ async def choose(page, route, expected):
 
 
 class Recorder:
-    def __init__(self, output, record):
+    def __init__(self, output, record, silent=False, ollama_pid=None):
         self.output, self.record = output, record
+        self.silent, self.ollama_pid = silent, ollama_pid
         self.evidence = []
 
     async def pause(self, page, seconds):
@@ -230,7 +264,12 @@ class Recorder:
             data = await query(page, "Как очистить фильтр?", "ok")
             assert data["items"][0]["id"] == "DOC-001"
             assert "ENGINEER_ONLY_SENTINEL" not in json.dumps(data)
-            await self.pause(page, 23)
+            assert data["items"][0]["source"]["format"] == "pdf"
+            assert data["generation"]["status"] == "ok"
+            await page.locator("#answer").evaluate("e => e.scrollIntoView({block:'center'})")
+            await self.pause(page, 22)
+            await page.locator("#result").evaluate("e => e.scrollIntoView({block:'start'})")
+            await self.pause(page, 14)
             await self.slide(page, "pdf")
         elif name == "graph":
             await login(page, "engineer")
@@ -269,6 +308,34 @@ class Recorder:
             self.evidence.append({"retry_trace_id": data["trace_id"], "attempts": 2})
             await page.goto(f"http://127.0.0.1:16686/trace/{data['trace_id']}")
             await expect(page.get_by_text("bounded_retry", exact=True)).to_be_visible()
+        elif name == "fallback":
+            if not self.ollama_pid:
+                raise ValueError("fallback_requires_explicit_ollama_pid")
+            process_command = subprocess.check_output(
+                ["ps", "-p", str(self.ollama_pid), "-o", "comm="], text=True,
+            ).strip()
+            if Path(process_command).name != "ollama":
+                raise ValueError("pid_is_not_ollama")
+            await login(page, "operator")
+            await page.locator("#generation-mode").evaluate(
+                "e => e.textContent = 'ДЕМОНСТРАЦИЯ СБОЯ: Ollama приостановлена (SIGSTOP). Таймаут — 30 секунд.'"
+            )
+            os.kill(self.ollama_pid, signal.SIGSTOP)
+            try:
+                data = await query(page, "Как очистить фильтр?", "ok")
+                assert data["generation"]["status"] == "unavailable"
+                assert data["items"][0]["source"]["file"] == "DOC-001.pdf"
+                await page.locator("#answer").evaluate("e => e.scrollIntoView({block:'center'})")
+                await self.pause(page, 5)
+            finally:
+                os.kill(self.ollama_pid, signal.SIGCONT)
+            await page.locator("#generation-mode").evaluate(
+                "e => e.textContent = 'Ollama возобновлена (SIGCONT). Повторяем тот же запрос.'"
+            )
+            data = await query(page, "Как очистить фильтр?", "ok")
+            assert data["generation"]["status"] == "ok"
+            await page.locator("#answer").evaluate("e => e.scrollIntoView({block:'center'})")
+            self.evidence.append({"ollama_timeout_fallback": "PASS", "ollama_recovery": "PASS"})
         elif name == "metrics":
             await page.goto("http://127.0.0.1:3000/login")
             await page.locator('input[name="user"]').fill("admin")
@@ -283,7 +350,8 @@ class Recorder:
 
     async def run(self):
         make_slides(self.output)
-        if self.record:
+        make_speech(self.output)
+        if self.record and not self.silent:
             make_audio(self.output)
         async with async_playwright() as playwright:
             browser = await playwright.chromium.launch(
@@ -307,7 +375,7 @@ class Recorder:
 
                     await context.route("**/*", local_only)
                     page = await context.new_page()
-                    page.set_default_timeout(20000)
+                    page.set_default_timeout(45000)
                     started = time.monotonic()
                     try:
                         await self.scene(page, name)
@@ -321,13 +389,14 @@ class Recorder:
                         await context.close()
                     if self.record:
                         raw = await page.video.path()
+                        audio_input = [] if self.silent else ["-i", str(self.output / f"{name}.aiff")]
+                        audio_output = ["-an"] if self.silent else ["-af", "apad", "-c:a", "aac", "-ar", "48000", "-ac", "2"]
                         command([
-                            "ffmpeg", "-v", "error", "-n", "-i", raw,
-                            "-i", str(self.output / f"{name}.aiff"),
+                            "ffmpeg", "-v", "error", "-n", "-i", raw, *audio_input,
                             "-vf", "fps=25,scale=1280:900,tpad=stop_mode=clone:stop_duration=2",
-                            "-af", "apad", "-t", str(duration), "-c:v", "libx264",
+                            "-t", str(duration), "-c:v", "libx264",
                             "-preset", "fast", "-crf", "21", "-pix_fmt", "yuv420p",
-                            "-c:a", "aac", "-ar", "48000", "-ac", "2",
+                            *audio_output,
                             str(self.output / f"{name}.mp4"),
                         ])
                     print(f"PASS: {name} — {title}", flush=True)
@@ -343,7 +412,8 @@ class Recorder:
             metadata = probe(final)
             duration = float(metadata["format"]["duration"])
             assert 300 <= duration <= 420
-            assert {s["codec_type"] for s in metadata["streams"]} >= {"video", "audio"}
+            expected_streams = {"video"} if self.silent else {"video", "audio"}
+            assert {s["codec_type"] for s in metadata["streams"]} == expected_streams
             (self.output / "video-metadata.json").write_text(json.dumps(metadata, indent=2))
             print(f"VIDEO: {final} ({duration:.2f} seconds)", flush=True)
 
@@ -351,6 +421,8 @@ class Recorder:
 async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--record", action="store_true")
+    parser.add_argument("--silent", action="store_true", help="No audio synthesis and no audio track")
+    parser.add_argument("--pause-ollama-pid", type=int, help="Explicit local Ollama PID for SIGSTOP/SIGCONT demo")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
@@ -365,6 +437,7 @@ async def main():
         **os.environ, "ENABLE_ROUTER": "1", "ALL_SOURCES": "1", "ENABLE_TELEMETRY": "1",
         "ROUTING_THRESHOLD": "0.87", "ROUTING_MARGIN": "0.035",
         "DEMO_MODE": "1", "DEMO_FAIL_COUNT": "1", "DEMO_FAIL_ROUTE": "ticket_status",
+        "ENABLE_GENERATION": "0",
     }
     with (args.output / "demo-server.log").open("w") as log:
         process = subprocess.Popen([
@@ -385,7 +458,7 @@ async def main():
                     await asyncio.sleep(.5)
                 else:
                     raise TimeoutError("demo_server_not_ready")
-            await Recorder(args.output, args.record).run()
+            await Recorder(args.output, args.record, args.silent, args.pause_ollama_pid).run()
         finally:
             process.terminate()
             try:

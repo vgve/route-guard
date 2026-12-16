@@ -27,6 +27,10 @@ RouteGuard направляет запросы на естественном я�
   revision модели и digests контейнеров закреплены.
 - **Browser UI.** Вход по роли, отправка запросов, уточнение маршрута
   и просмотр ответа с идентификаторами источников и trace ID.
+- **Опциональная локальная LLM.** `ENABLE_GENERATION=1` добавляет краткий ответ
+  Qwen3 1.7B через Ollama по лучшей разрешённой PDF-выдержке; при сбое доступны
+  исходные результаты. По умолчанию генерация отключена.
+  [Запуск Ollama](docs/runbooks/ollama.md).
 
 ## Как это работает
 
@@ -95,27 +99,34 @@ ENABLE_ROUTER=1 ALL_SOURCES=1 ENABLE_TELEMETRY=1 ROUTING_THRESHOLD=0.87 ROUTING_
 
 ## Тестирование
 
-**38 тестов пройдены**, включая интеграционные проверки с локальной моделью
+**52 теста пройдены** (2026-12-15), включая PDF ingestion, локальную Ollama и интеграционные проверки с encoder
 и всеми тремя источниками данных. Проверяются ACL, SQL/Cypher injection payloads,
 таймауты, уточнение намерения и ограниченные повторы.
 
 ```bash
 uv run --frozen ruff check src tests
-RUN_LIVE_SQL=1 RUN_LIVE_FULL=1 uv run --frozen --env-file .env python -m unittest discover -s tests -v
+RUN_LIVE_SQL=1 RUN_LIVE_FULL=1 RUN_LIVE_GENERATION=1 uv run --frozen --group pdf --env-file .env python -m unittest discover -s tests -v
 ```
 
-Полный прогон требует подготовленных модели, seed и calibration artifacts.
+Полный прогон требует подготовленных encoder, Ollama/Qwen3, PDF-индекса, seed
+и calibration artifacts. Без `RUN_LIVE_GENERATION=1` два Ollama integration tests пропускаются.
 Методика и результаты доступны в отчётах:
 [интеграционные проверки](docs/reports/system-v1.md),
 [качество маршрутизации](docs/reports/classification-v1.md),
 [нагрузка](docs/reports/load-v1.md).
+Результат перехода на PDF: [проверки PDF-поиска](docs/reports/pdf-search-v1.md).
+Результат добавления LLM: [проверки Ollama](docs/reports/generation-v1.md).
 
 ## Демонстрационные данные
 
 Воспроизводимый синтетический набор содержит 3 заявки, 12 инструкций,
 3 модели оборудования и 12 связей `HAS_REGULATION`.
 Инструкции также доступны в [PDF](datasets/instructions/README.md);
-канонические тексты для индексации находятся в `corpus.py`.
+поиск индексирует текст, извлечённый из этих PDF, с номером страницы и SHA-256.
+Перед первым запуском обновлённого API выполните
+`uv run --frozen --group pdf --env-file .env python -m knowledge_platform.ingest_pdf`.
+Новая коллекция `instructions_pdf_v1` не изменяет старую `instructions_v1`.
+Порядок индексации описан в [руководстве](docs/runbooks/pdf-search.md).
 
 Автоматизированный browser-прогон охватывает 9 сцен: маршруты, права доступа,
 уточнение, retry trace и метрики. [Руководство по записи демо](docs/runbooks/record-demo.md)
@@ -133,6 +144,7 @@ docs/                   Архитектура, спецификации, ADR и
 
 ## Документация
 
+- [Материалы защиты: презентация, видео без звука и текст выступления](docs/delivery/README.md)
 - [Архитектура и диаграммы](docs/architecture/overview.md)
 - [Архитектурные решения](docs/adr/README.md)
 - [API, маршрутизация и авторизация](docs/specs/router.md)

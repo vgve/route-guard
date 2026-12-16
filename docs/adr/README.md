@@ -12,6 +12,7 @@ Accepted не означает, что реализация или эксплу�
 | [0004](0004-semantic-router.md) | Semantic router и новое назначение БД | Accepted for prototype |
 | [0005](0005-local-auth-state.md) | Local identities и TTL state | Accepted for prototype |
 | [0006](0006-observability-and-source-boundaries.md) | Local observability/source boundaries | Accepted for prototype |
+| [0007](0007-optional-local-generation.md) | Опциональный ответ по PDF через локальную Ollama | Accepted for prototype |
 
 В каждом ADR рассматриваются выбранный подход и три альтернативы.
 Для новых решений используйте [шаблон](template.md).

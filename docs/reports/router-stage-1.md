@@ -82,7 +82,7 @@ driver, CPU encoder inference, Compose config, ARM64 manifests, seed,
 classifier metrics, нагрузка, offline, renderer Mermaid, browser UI.
 Нет отдельного отчёта с придуманными Macro-F1/RPS/latency.
 
-## Ограничения реализации на этапе SQL-среза
+## Область реализации на этапе SQL-среза
 
 Два handlers отвечают 501; нет observability/trace ID и demo fault injection.
 UI и evaluation datasets добавлены; SQL E2E проверен.

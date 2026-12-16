@@ -10,9 +10,10 @@
 <body>
 <main>
   <h1>Secure Semantic Router</h1>
-  <p>Учебный стенд без генеративной LLM: PostgreSQL, Qdrant и Neo4j.
+  <p>Учебный стенд: PostgreSQL, Qdrant и Neo4j; опциональный ответ по PDF через локальную LLM.
     Только синтетические данные; тексты не предназначены для реального ремонта.</p>
   <p id="demo-mode"></p>
+  <p id="generation-mode"></p>
   <form id="login">
     <label>Пользователь
       <select id="username"><option>operator</option><option>engineer</option></select>
@@ -30,6 +31,9 @@
   <p id="status" role="status"></p>
   <p id="trace"></p>
   <div id="choices" aria-label="Варианты уточнения"></div>
+  <h2>Ответ по PDF</h2>
+  <p id="answer"></p>
+  <p id="citations"></p>
   <h2>Структурированный результат</h2>
   <pre id="result"></pre>
 </main>

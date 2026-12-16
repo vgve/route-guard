@@ -10,7 +10,7 @@ from neo4j.exceptions import Neo4jError, ServiceUnavailable, SessionExpired
 from knowledge_platform.security import Principal, visible
 from knowledge_platform.tickets import PermanentSourceError, TransientSourceError
 
-COLLECTION = "instructions_v1"
+COLLECTION = "instructions_pdf_v1"
 GRAPH_QUERY = """
 MATCH (e:Equipment {id: $equipment_id})-[:HAS_REGULATION]->(d:Document)
 WHERE $role IN e.allowed_roles AND $role IN d.allowed_roles
@@ -63,7 +63,11 @@ class InstructionHandler:
                 items.append({
                     "id": payload["id"], "title": payload["title"], "text": payload["text"],
                     "score": hit["score"],
-                    "source": {"system": "qdrant", "id": payload["id"], "version": payload["version"]},
+                    "source": {
+                        "system": "qdrant", "id": payload["id"], "version": payload["version"],
+                        "format": "pdf", "file": payload["file"], "page": payload["page"],
+                        "sha256": payload["pdf_sha256"], "chunk_id": payload["chunk_id"],
+                    },
                 })
             return {"status": "ok" if items else "not_found", "items": items}
         except (httpx.TimeoutException, httpx.NetworkError):

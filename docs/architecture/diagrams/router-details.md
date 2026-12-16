@@ -29,6 +29,7 @@ flowchart LR
     sql --> output
     vector --> output
     regulations --> output
+    output -.->|"flag + successful PDF only"| gen["LocalAnswerGenerator / Ollama :11434"]
 ```
 
 ## C4 Level 4 — Code: clarification store
@@ -85,6 +86,7 @@ flowchart TB
         api --> q
         api --> n
         api --> obs
+        api -.->|"optional, loopback :11434"| ollama["Native Ollama / Qwen3 1.7B"]
     end
 ```
 

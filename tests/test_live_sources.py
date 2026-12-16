@@ -44,6 +44,9 @@ class LiveSourcesTests(unittest.TestCase):
         self.assertEqual(data["status"], "ok")
         self.assertEqual(data["items"][0]["id"], "DOC-001")
         self.assertTrue(all(item["source"]["system"] == "qdrant" for item in data["items"]))
+        self.assertTrue(all(item["source"]["format"] == "pdf" for item in data["items"]))
+        self.assertEqual(data["items"][0]["source"]["file"], "DOC-001.pdf")
+        self.assertEqual(data["items"][0]["source"]["page"], 1)
         self.assertNotEqual(data["trace_id"], "0" * 32)
 
     def test_graph_route_real_paths(self):
@@ -83,18 +86,25 @@ class LiveSourcesTests(unittest.TestCase):
     def test_vector_acl_filters_before_retrieval(self):
         import httpx
 
+        from knowledge_platform.ingest_pdf import DEFAULT_MANIFEST, load_chunks
+        from knowledge_platform.retrieval import COLLECTION
+
         async def run():
             async with httpx.AsyncClient(
                 base_url="http://127.0.0.1:6333",
                 headers={"api-key": os.environ["QDRANT_API_KEY"]}, trust_env=False,
             ) as client:
                 # The exact private document vector ranks itself first absent ACL.
-                private = await client.post("/collections/instructions_v1/points", json={
-                    "ids": [4], "with_vector": True,
+                private_id = next(
+                    chunk["chunk_id"] for chunk in load_chunks(DEFAULT_MANIFEST)
+                    if chunk["id"] == "DOC-004"
+                )
+                private = await client.post(f"/collections/{COLLECTION}/points", json={
+                    "ids": [private_id], "with_vector": True,
                 })
                 private.raise_for_status()
                 vector = private.json()["result"][0]["vector"]
-                result = await client.post("/collections/instructions_v1/points/search", json={
+                result = await client.post(f"/collections/{COLLECTION}/points/search", json={
                     "vector": vector, "limit": 5, "with_payload": True,
                     "filter": {"must": [{"key": "allowed_roles", "match": {"value": "operator"}}]},
                 })

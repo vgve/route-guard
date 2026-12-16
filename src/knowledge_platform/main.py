@@ -30,6 +30,7 @@ async def lifespan(app):
     app.state.query_lock = asyncio.Lock()
     app.state.telemetry = Telemetry(export=os.getenv("ENABLE_TELEMETRY") == "1")
     app.state.demo_mode = os.getenv("DEMO_MODE") == "1"
+    app.state.generation_enabled = os.getenv("ENABLE_GENERATION") == "1"
     handlers_to_close = []
     if os.getenv("ENABLE_ROUTER") == "1":
         # LangGraph must never inherit optional cloud tracing from the shell.
@@ -67,8 +68,14 @@ async def lifespan(app):
             if route not in handlers:
                 raise ValueError("invalid_demo_route")
             handlers[route] = DemoFaultHandler(handlers[route], fault_count)
+        generator = None
+        if app.state.generation_enabled:
+            from knowledge_platform.generation import LocalAnswerGenerator
+
+            generator = LocalAnswerGenerator()
+            handlers_to_close.append(generator)
         app.state.workflow = build_workflow(
-            identity, router, handlers, app.state.telemetry
+            identity, router, handlers, app.state.telemetry, generator=generator,
         )
     try:
         yield
@@ -173,7 +180,10 @@ def liveness():
 
 @app.get("/api/info")
 async def info(request: Request):
-    return {"demo_mode": request.app.state.demo_mode}
+    return {
+        "demo_mode": request.app.state.demo_mode,
+        "generation_enabled": request.app.state.generation_enabled,
+    }
 
 
 @app.get("/metrics", include_in_schema=False)
@@ -244,7 +254,7 @@ async def execute_query(body: Query, request: Request):
         return {"status": "busy"}
     async with lock:
         try:
-            async with asyncio.timeout(15):
+            async with asyncio.timeout(45 if request.app.state.generation_enabled else 15):
                 state = await workflow.ainvoke(
                     {**body.model_dump(), "token": bearer(request)},
                     config={"recursion_limit": 20},

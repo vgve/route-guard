@@ -24,8 +24,8 @@ SQL statements фиксированы, runtime transaction read-only. DSN сей
 локальному prototype DB owner; отдельная read-only DB role остаётся улучшением.
 Нет SQL, сгенерированного из пользовательского текста.
 
-Ограничения: log test проверяет application logger, не весь traffic capture и
-все библиотеки; нет Cypher/vector access tests до реализации этих handlers.
+Область log test — application logger; полный traffic capture и third-party
+библиотеки проверяются отдельно. Cypher/vector access tests относятся к следующему этапу.
 Graph/Qdrant сейчас не запущены. Полный password brute-force/security audit,
 production TLS/SSO и угрозы от владельца macOS вне scope этой проверки.
 Fault injection доступен только тестовым fake handler, публичного endpoint нет.

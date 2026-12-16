@@ -6,6 +6,9 @@ fetch("/api/info").then((response) => response.json()).then((data) => {
   element("demo-mode").textContent = data.demo_mode
     ? "DEMO MODE: возможна явно настроенная имитация временного сбоя."
     : "";
+  element("generation-mode").textContent = data.generation_enabled
+    ? "Локальная LLM включена: ответ по лучшей PDF-выдержке. Сверяйте его с источником."
+    : "Режим без генерации: только результаты поиска.";
 }).catch(() => {});
 const messages = {
   ok: "Запрос выполнен",
@@ -41,9 +44,13 @@ function clearResult() {
   element("result").textContent = "";
   element("status").textContent = "";
   element("trace").textContent = "";
+  element("answer").textContent = "";
+  element("citations").textContent = "";
 }
 
 async function query(body) {
+  element("answer").textContent = "";
+  element("citations").textContent = "";
   element("status").textContent = "Выполняется…";
   element("choices").replaceChildren();
   try {
@@ -51,6 +58,13 @@ async function query(body) {
     pending = data.clarification_id || null;
     element("status").textContent = messages[data.status] || "Запрос отклонён";
     element("result").textContent = JSON.stringify(data, null, 2);
+    if (data.generation) {
+      element("answer").textContent = data.generation.status === "ok"
+        ? data.generation.text
+        : "Ответ модели не получен или сведений недостаточно. Доступны исходные выдержки ниже.";
+      element("citations").textContent = (data.generation.citations || [])
+        .map((source) => `[${source.label}] ${source.file}, стр. ${source.page}`).join("; ");
+    }
     element("trace").textContent = data.trace_id ? `Trace ID для администратора: ${data.trace_id}` : "";
     for (const route of data.candidates || []) {
       const button = document.createElement("button");

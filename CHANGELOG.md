@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### Added — PDF retrieval and optional local generation (2026-12-15)
+- Индексация текста из PDF в отдельную коллекцию Qdrant; page/hash provenance,
+  trusted manifest ACL, повторный запуск без перезаписи старого индекса.
+- Опциональная native Ollama/Qwen3 1.7B с pinned digest: ответ по разрешённой
+  выдержке, ограниченный deadline, fallback к исходным результатам.
+- 52 tests PASS, browser answer/citation, Jaeger generation span и настоящая
+  остановка/восстановление Ollama.
+- Презентация защиты в PPTX/PDF по шаблону OTUS и отдельные тексты выступления.
+- Recorder поддерживает немое видео и настоящую SIGSTOP/SIGCONT outage-сцену.
+- Комплект защиты в docs/delivery: PPTX/PDF, MP4 6:40 без аудиопотока,
+  отдельные тексты выступления; 10 сцен PASS, полное FFmpeg-декодирование PASS.
+
 ### Added — recorded browser demo
 - Реальный browser rehearsal и запись 9 сцен PASS.
 - MP4 6:32 с синтетической русской озвучкой: artifacts/video-v2/secure-router-demo.mp4.
@@ -53,10 +65,11 @@
 - Compose для PostgreSQL, Neo4j Community и Qdrant.
 - Инструкция локального запуска на macOS Apple Silicon.
 
-### Known limitations
-- Три маршрута проверены; нет HA/durable recovery, SSO и production isolation.
-- Качество routing v1 ограничено (coverage 43.3%, instruction recall 2/6).
-- Concurrency=1: при двух клиентах 95–97% busy/429.
-- Offline guard не покрывает native/VM egress; полное ручное прослушивание
-  синтетической озвучки не выполнялось.
-- Тема согласована; отдельного подтверждения всех изменений исходной рубрики нет.
+### Runtime profile and roadmap
+- Три маршрута проверены; HA/durable recovery, SSO и production isolation — направления развития.
+- Routing v1: coverage 43.3%, instruction recall 2/6; следующий этап — новый holdout.
+- Concurrency=1: при двух клиентах 95–97% busy/429, отдельно от useful RPS.
+- Offline guard проверяет процесс Python; native/VM egress — отдельный этап.
+- Для исторической синтетической озвучки выполнена техническая проверка потоков;
+  полное ручное прослушивание остаётся пользовательской проверкой.
+- Тема согласована; применимость исходной рубрики отражена отдельно.

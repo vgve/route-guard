@@ -84,14 +84,16 @@ Trace успешного demo retry также открыт в Jaeger browser UI
 | prom/prometheus:v3.8.0 | cc649966cfe845a1d1b1c8b396fa4e530f4298fdafaa27793d9e501797238456 |
 | grafana/grafana:12.3.0 | fb238b17317d9dc532b5dd9008862e3a5c1a248da2c27f420446d3e068a79c46 |
 
-Проверены доступность, архитектура и текущие сценарии, **не vulnerability audit**.
-Jaeger v1 all-in-one — учебное упрощение с lifecycle-ограничениями, не рекомендация production.
+Проверены доступность, архитектура и текущие сценарии.
+Vulnerability audit — отдельный вид проверки.
+Jaeger v1 all-in-one выбран для локального учебного профиля; для production
+развёртывания версия и lifecycle проверяются отдельно.
 
-## Что не доказывают эти проверки
+## Область проверки и следующий этап
 
-Нет HA, durable crash recovery, SSO/TLS, security penetration audit.
-Classifier baseline остаётся ограниченным, см. отдельный report.
-Offline evidence ограничен Python socket guard, см. offline runbook.
+HA, durable crash recovery, SSO/TLS и security penetration audit относятся
+к дальнейшему развитию. Показатели classifier baseline приведены в отдельном report.
+Offline evidence относится к Python socket guard, см. offline runbook.
 Видео записано; Mermaid source создан, visual render всех диаграмм не проверен.
 При SIGTERM наблюдалось предупреждение Python resource_tracker о semaphore cleanup;
 приложение завершилось, сохранность данных Qdrant после restart проверена.

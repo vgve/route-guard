@@ -1,0 +1,32 @@
+{
+  "video": {
+    "duration_seconds": 400,
+    "codec": "h264",
+    "audio_streams": 0,
+    "resolution": "1280x900",
+    "scenes_passed": 10,
+    "decode_check": "PASS"
+  },
+  "files": {
+    "routeguard-defense.pptx": {
+      "bytes": 1075346,
+      "sha256": "a58d6920fc77608eddc203ad0cc826f25a65dd70653e2b3dd64b1dbe46c02dda"
+    },
+    "routeguard-defense.pdf": {
+      "bytes": 1348762,
+      "sha256": "713f00ac229d8f7a806371df5623472eafdf6eda9860b683da8f6135686d9941"
+    },
+    "routeguard-demo-silent.mp4": {
+      "bytes": 4315855,
+      "sha256": "aa07830722ee27e534b6b867a3a92756cd7c19a3ae2acafd2eed0d3008bfc57a"
+    },
+    "speech-video.md": {
+      "bytes": 12624,
+      "sha256": "70e1a8917309877f641d84be75ceb272398a406790fdf51033bf8b9d9cef7a79"
+    },
+    "speaker-notes.md": {
+      "bytes": 10672,
+      "sha256": "a4041d4eae2ed082ebc03c7de5001c735cf254594a01f07b702a85311de39700"
+    }
+  }
+}
