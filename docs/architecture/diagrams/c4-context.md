@@ -9,7 +9,7 @@ flowchart LR
     admin["Person: владелец локального стенда"]
     router["System: Secure Semantic Router"]
     artifacts["External: package/model/image registries"]
-    user -->|"Запрос; результат; уточнение"| router
+    user -->|"Запрос; черновик; итог; уточнение"| router
     admin -->|"Seed, настройка, диагностика"| router
     artifacts -.->|"Только предварительная подготовка offline artifacts"| admin
 ```

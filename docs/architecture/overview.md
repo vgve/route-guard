@@ -53,3 +53,31 @@ Email/RU phone masking ограниченно и не заменяет запр�
 Production (не реализация MVP): TLS/SSO, private network, секрет-хранилище,
 durable state, отдельные read-only DB accounts, backup, quotas и HA.
 GPU/Kubernetes не являются обязательным следствием такого перехода.
+
+## Потоковый ответ
+
+UI использует POST `/api/query` с Bearer и `Accept: text/event-stream`.
+После успешного разрешённого PDF retrieval событие `sources` передаёт выдержки,
+`delta` дополняет явно помеченный непроверенный черновик. `done` содержит полный
+результат с trace ID: принятый текст заменяет черновик; при неуспехе генерации
+черновик удаляется, выдержки остаются. `error` или EOF без terminal event также
+удаляют черновик. Проверка структуры и citations не доказывает достоверность.
+
+Без SSE-заголовка сохраняются JSON и прежние HTTP-коды. В открытом SSE бизнес-ошибки
+передаются через `done.status` при HTTP 200; валидация тела до открытия потока
+остаётся JSON-ошибкой. SQL, graph и clarification получают `done` без LLM.
+Новый запрос, login/logout и disconnect отменяют предыдущий поток; автоповтора нет.
+Контракт: [API](../specs/router.md), решение: [ADR-0008](../adr/0008-streaming-drafts.md).
+
+## Исполнение потока
+
+main.py выбирает JSON или StreamingResponse. query_events запускает producer;
+query_result сохраняет общий telemetry span, а execute_query — lock и timeout.
+streaming.py содержит ContextVar event_sink и emit. workflow.py публикует sources,
+generation.py разбирает NDJSON и публикует delta. Финальное событие отправляется
+после workflow и telemetry.finish. При disconnect finally отменяет producer и
+ожидает cleanup под shield. Очередь 16 ограничивает буферизацию медленного клиента.
+Отдельных метрик времени первого токена и числа токенов пока нет.
+
+Исторические browser/video и live evidence выше относятся к версии до SSE;
+актуальные автоматические проверки: [streaming-v1](../reports/streaming-v1.md).

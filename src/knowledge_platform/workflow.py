@@ -6,6 +6,7 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from knowledge_platform.security import ExpiringStore, authorized, validate_query
+from knowledge_platform.streaming import emit
 from knowledge_platform.tickets import PermanentSourceError, TransientSourceError
 
 
@@ -116,6 +117,7 @@ def build_workflow(identity, router, handlers, telemetry=None, generator=None):
         return "response"
 
     async def generate_answer(state):
+        await emit("sources", {**state["result"], "route": state["route"]})
         answer = await generator.generate(state["query"], state["result"]["items"])
         return {
             "result": {**state["result"], "generation": answer},

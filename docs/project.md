@@ -54,3 +54,9 @@ Native Python 3.12.16 через uv выбран и проверен; Homebrew P
 Готовность: реальный E2E по трём источникам, security tests, разделённые
 validation/test, отчёты classification/load/offline, lockfile, проверенные
 ARM64 images, актуальные диаграммы и видео 5–7 минут. До этого статус — разработка.
+
+## Изменение: потоковый UI
+
+Текущий режим: SSE-черновик с финальной проверкой; JSON API сохранён.
+См. [контракт](specs/router.md), [ADR-0008](adr/0008-streaming-drafts.md)
+и [проверки streaming](reports/streaming-v1.md).

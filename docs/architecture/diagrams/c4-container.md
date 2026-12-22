@@ -15,12 +15,11 @@ flowchart TB
     g["Container: Grafana OSS"]
     llm["Native service: Ollama / Qwen3 1.7B"]
     user --> ui
-    ui -->|"loopback HTTP / JSON"| api
+    ui <-->|"POST + Bearer / SSE or JSON"| api
     api -->|"SQL, parameterized"| pg
     api -->|"ACL-filtered retrieval"| q
     api -->|"Parameterized Cypher"| n
-    api -.->|"ENABLE_GENERATION=1: authorized PDF excerpt, loopback :11434"| llm
-    llm -.->|"JSON answer; API attaches source citation"| api
+    api <-->|"PDF context / NDJSON or JSON"| llm
     api -->|"OTLP / allowlisted attributes"| j
     p -->|"scrape /metrics, service token"| api
     g -->|"PromQL"| p

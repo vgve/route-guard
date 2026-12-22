@@ -182,3 +182,13 @@ DEMO_MODE=1 DEMO_FAIL_COUNT=1 DEMO_FAIL_ROUTE=ticket_status ENABLE_ROUTER=1 ALL_
 работают нормально. UI показывает DEMO MODE. Без DEMO_MODE startup с count>0
 отклоняется. Публичного mutation endpoint для fault injection нет.
 Prometheus scrape настроен на основной 8000; demo 8001 trace экспортируется в тот же Jaeger.
+
+## Актуальность потокового режима
+
+Текущий UI получает SSE: sources, delta (непроверенный черновик), done.
+При отказе финальной проверки или обрыве черновик удаляется. JSON-клиенты
+сохраняют прежний контракт; HTTP 403/429 в открытом SSE заменены статусами
+forbidden/busy внутри done при HTTP 200. Автоматического reconnect нет.
+Для повторной демонстрации добавить показ пометки черновика, финализации,
+отказа и отмены; старые видео и offline/load evidence не подтверждают SSE.
+Подробный сценарий проверки: [Ollama](ollama.md).

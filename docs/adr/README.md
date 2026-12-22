@@ -14,5 +14,8 @@ Accepted не означает, что реализация или эксплу�
 | [0006](0006-observability-and-source-boundaries.md) | Local observability/source boundaries | Accepted for prototype |
 | [0007](0007-optional-local-generation.md) | Опциональный ответ по PDF через локальную Ollama | Accepted for prototype |
 
+
+| [0008](0008-streaming-drafts.md) | SSE и непроверенный черновик, отмена и JSON compatibility | Accepted for prototype |
+
 В каждом ADR рассматриваются выбранный подход и три альтернативы.
 Для новых решений используйте [шаблон](template.md).

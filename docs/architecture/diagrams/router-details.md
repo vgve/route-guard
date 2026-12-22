@@ -17,6 +17,11 @@ flowchart LR
     regulations["RegulationsHandler / fixed Cypher"]
     obs["Telemetry / allowlisted spans and metrics"]
     output["Output allowlist / validation"]
+    http --> stream["query_events / queue 16 / request-local sink"]
+    stream --> ui["UI: draft / final / fallback"]
+    gen -->|"delta"| stream
+    output -->|"sources before PDF generation"| stream
+    flow -->|"done result"| stream
     http --> auth
     http --> flow
     flow --> auth
@@ -80,7 +85,7 @@ flowchart TB
             n["Neo4j :7687 / :7474"]
             obs["Jaeger :16686 / Prometheus :9090 / Grafana :3000"]
         end
-        browser -->|"127.0.0.1:8000"| api
+        browser -->|"127.0.0.1:8000 POST / SSE or JSON"| api
         api --> files
         api -->|"loopback forwarded ports"| pg
         api --> q
@@ -109,7 +114,7 @@ sequenceDiagram
     P-->>W: ACL-filtered row
     W->>W: final ACL, output allowlist
     W-->>A: structured result + source
-    A-->>U: response
+    A-->>U: SSE done or legacy JSON
 ```
 
 ## Sequence: уточнение
@@ -207,3 +212,58 @@ flowchart LR
 
 Depth=1, максимум 5 результатов. Полный путь возвращается только при доступе
 ко всем его узлам; нет автоматического knowledge extraction.
+
+## Sequence: PDF и потоковый черновик
+
+```mermaid
+sequenceDiagram
+    participant U as Browser UI
+    participant A as API / SSE queue
+    participant W as LangGraph
+    participant G as LocalAnswerGenerator
+    participant O as Ollama
+    U->>A: POST query + Bearer + Accept text/event-stream
+    A->>W: query_result / lock / deadline
+    W->>W: authenticate, classify, authorize, retrieve, validate_output
+    alt authorized successful PDF and generation enabled
+        W-->>A: emit sources
+        A-->>U: sources (original excerpts)
+        W->>G: generate(query, authorized items)
+        G->>O: GET tags / verify pinned digest
+        G->>O: POST chat, stream=true
+        loop NDJSON chunks
+            O-->>G: content fragment
+            G->>G: bounded parsing / decode answer prefix
+            G-->>A: emit delta
+            A-->>U: delta / unverified draft
+        end
+        G->>G: validate completion, answer and citations
+        G-->>W: generation ok or unavailable / insufficient_context
+    end
+    W-->>A: result
+    A->>A: trace_id / telemetry.finish
+    A-->>U: done (full result)
+    U->>U: replace accepted draft or remove it and keep excerpts
+```
+
+При forbidden/unauthenticated нет sources/delta; приходит только done со статусом.
+При инфраструктурной ошибке потока приходит error; EOF без terminal event — обрыв.
+Если общий workflow timeout завершился controlled_error, done может не содержать
+ранее отправленные items; UI заменяет структурированный результат финальным объектом.
+
+## Sequence: отмена потока
+
+```mermaid
+sequenceDiagram
+    participant U as Browser
+    participant A as StreamingResponse
+    participant P as Producer / workflow
+    participant O as Ollama HTTP
+    U->>A: disconnect / AbortController
+    A->>P: cancel task, await cleanup
+    P->>O: close HTTP stream
+    P->>P: release query lock / reset ContextVar
+    U->>U: clear draft / ignore stale events
+```
+
+Отмена HTTP не является доказательством немедленной остановки вычислений Ollama.

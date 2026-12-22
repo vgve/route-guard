@@ -1,6 +1,10 @@
 {
-  "template_sha256": "0b95bacb20dddc628f7dd27afe50e48c6466f73f8474ae65751b5bf38498b8a9",
-  "slides": 12,
-  "builder": "stdlib OOXML; original template media/master/layout",
-  "font": "Arial (installed; no font download)"
+  "source_presentation_sha256": "a58d6920fc77608eddc203ad0cc826f25a65dd70653e2b3dd64b1dbe46c02dda",
+  "slides": 17,
+  "main_slides": 14,
+  "reference_slides": 3,
+  "builder": "Artifact Tool; imported original OTUS presentation",
+  "font": "Arial",
+  "validation": "package, layout, reimport, 17 slide renders and speaker notes",
+  "powerpoint_verified": false
 }

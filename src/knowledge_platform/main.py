@@ -1,22 +1,25 @@
 """Loopback API. Full runtime is opt-in until dependencies/model are prepared."""
 
 import asyncio
+import json
 import logging
 import os
 import secrets
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Literal
 
+import anyio
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from knowledge_platform.security import IdentityService
+from knowledge_platform.streaming import event_sink
 from knowledge_platform.telemetry import Telemetry
 
 logger = logging.getLogger("knowledge_platform")
@@ -228,6 +231,58 @@ async def logout(request: Request):
 
 @app.post("/api/query")
 async def query(body: Query, request: Request):
+    if any(part.strip() == "text/event-stream"
+           for part in request.headers.get("accept", "").split(",")):
+        return StreamingResponse(
+            query_events(body, request), media_type="text/event-stream",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+        )
+    response = await query_result(body, request)
+    status = {
+        "unauthenticated": 401, "forbidden": 403, "invalid_input": 422,
+        "source_unavailable": 503, "not_implemented": 501, "busy": 429,
+        "controlled_error": 500, "not_configured": 503,
+    }.get(response["status"], 200)
+    return JSONResponse(response, status)
+
+
+async def query_events(body: Query, request: Request):
+    queue = asyncio.Queue(maxsize=16)
+
+    async def send(event, data):
+        await queue.put((event, data))
+
+    async def produce():
+        context = event_sink.set(send)
+        try:
+            result = await query_result(body, request)
+            await send("done", result)
+        except Exception:  # noqa: BLE001 - never expose dependency exception content
+            logger.error("query_stream_failed")
+            await send("error", {"status": "controlled_error"})
+        finally:
+            event_sink.reset(context)
+
+    task = asyncio.create_task(produce())
+    try:
+        yield ": connected\n\n"
+        while True:
+            try:
+                event, data = await asyncio.wait_for(queue.get(), timeout=5)
+            except TimeoutError:
+                yield ": keep-alive\n\n"
+                continue
+            yield f"event: {event}\ndata: {json.dumps(data, ensure_ascii=True)}\n\n"
+            if event in {"done", "error"}:
+                break
+    finally:
+        task.cancel()
+        # Starlette cancels the response task on disconnect; still await cleanup.
+        with anyio.CancelScope(shield=True), suppress(asyncio.CancelledError):
+            await task
+
+
+async def query_result(body: Query, request: Request):
     telemetry = request.app.state.telemetry
     started = time.perf_counter()
     with telemetry.span("query"):
@@ -236,12 +291,7 @@ async def query(body: Query, request: Request):
         if request.app.state.demo_mode:
             response["demo_mode"] = True
         telemetry.finish(response, time.perf_counter() - started)
-    status = {
-        "unauthenticated": 401, "forbidden": 403, "invalid_input": 422,
-        "source_unavailable": 503, "not_implemented": 501, "busy": 429,
-        "controlled_error": 500, "not_configured": 503,
-    }.get(response["status"], 200)
-    return JSONResponse(response, status)
+    return response
 
 
 async def execute_query(body: Query, request: Request):

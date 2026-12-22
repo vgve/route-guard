@@ -58,7 +58,7 @@ Ollama слушает loopback без пользовательской ауте�
 
 При проблеме генерации верхний `status=ok` и разрешённые `items` сохраняются.
 HTTP request limit: 45 s при включённом флаге, 15 s без него.
-Generation limit: 30 s, одна попытка. Во время генерации второй query получает 429.
+Generation limit: 30 s, одна попытка. Во время генерации второй JSON query получает HTTP 429; SSE — done.status=busy.
 Jaeger: узел `generate_answer`, outcome `generation_<status>`;
 Prometheus: `router_node_seconds{node="generate_answer"}`.
 Prompt/response и PDF body не добавляются в traces/logs.
@@ -80,3 +80,25 @@ RUN_LIVE_SQL=1 RUN_LIVE_FULL=1 RUN_LIVE_GENERATION=1 uv run --frozen --group pdf
 ```
 
 Фактические результаты: [generation-v1](../reports/generation-v1.md).
+
+## Проверка SSE после обновления
+
+Открыть UI с ENABLE_GENERATION=1 и отправить PDF-запрос. В Network проверить
+Accept: text/event-stream и события sources, delta, done. Выдержки появляются
+до ответа; черновик помечен непроверенным; после done появляется финальный текст
+и server citations либо сообщение об отказе с исходными выдержками.
+
+При выключенной/недоступной Ollama остаются sources и done с generation unavailable.
+Закрыть вкладку во время генерации; проверить освобождение query lock новым запросом.
+Остановку вычислений Ollama проверять отдельно: закрытие HTTP не доказывает её.
+Повторить SQL, graph, clarification и отказ доступа: delta отсутствует.
+Без Accept проверить прежний JSON-контракт. Для автоматических проверок:
+
+```bash
+uv run --frozen --group pdf python -m pytest tests -q
+node --test tests/test_streaming_ui.cjs
+```
+
+Node tests используют DOM doubles; live flags в старых тестах проверяют JSON,
+поэтому не заменяют описанный ручной SSE smoke. Фиксировать TTFT отдельно от
+полного времени и не сравнивать его напрямую с историческим load-v1.

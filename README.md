@@ -56,7 +56,10 @@ flowchart TD
     Checked --> Generate{"PDF ok + ENABLE_GENERATION=1?"}
     Generate -->|Yes| Ollama[Local Ollama · Qwen3 1.7B]
     Generate -->|No| Result
-    Ollama -->|Answer or original excerpts on failure| Result
+    Ollama -->|NDJSON answer fragments| Draft[Unverified draft via SSE]
+    Draft --> UI
+    Ollama -->|Final validation or fallback| Result
+    Result -->|SSE done or legacy JSON| UI
     Graph --> Result
 ```
 
@@ -113,7 +116,7 @@ ENABLE_GENERATION=1 ENABLE_ROUTER=1 ALL_SOURCES=1 ENABLE_TELEMETRY=1 ROUTING_THR
 
 ## Тестирование
 
-**52 теста пройдены** (2026-12-15), включая PDF ingestion, локальную Ollama и интеграционные проверки с encoder
+**Исторический live-прогон: 52 теста пройдены** (2026-12-15), включая PDF ingestion, локальную Ollama и интеграционные проверки с encoder
 и всеми тремя источниками данных. Проверяются ACL, SQL/Cypher injection payloads,
 таймауты, уточнение намерения и ограниченные повторы.
 
@@ -142,10 +145,10 @@ RUN_LIVE_SQL=1 RUN_LIVE_FULL=1 RUN_LIVE_GENERATION=1 uv run --frozen --group pdf
 Новая коллекция `instructions_pdf_v1` не изменяет старую `instructions_v1`.
 Порядок индексации описан в [руководстве](docs/runbooks/pdf-search.md).
 
-Актуальное видео v4 охватывает 10 сцен: маршруты, права доступа, PDF и Ollama,
-уточнение, retry trace, timeout/recovery модели и метрики.
-Длительность 6:40, без звука; русский текст выступления предоставлен отдельно.
-[Руководство по записи демо](docs/runbooks/record-demo.md).
+[Короткое видео и текст](docs/delivery/README.md): 2:04, без звука.
+Показаны потоковый черновик и итог по PDF, права, отмена и недоступность модели.
+Паузы сокращены монтажом с пояснениями на экране.
+[Руководство по записи](docs/runbooks/record-demo.md).
 
 ## Структура проекта
 
@@ -173,3 +176,22 @@ docs/                   Архитектура, спецификации, ADR и
 ## Лицензия
 
 [MIT](LICENSE)
+
+## Streaming: текущий UI
+
+POST `/api/query` + `Accept: text/event-stream` возвращает sources → delta → done.
+UI помечает текст как непроверенный черновик, заменяет его после проверки или удаляет
+при отказе/обрыве, сохраняя полученные выдержки. JSON API без Accept сохранён.
+Новый запрос и выход отменяют поток. SSE бизнес-ошибки находятся в done.status,
+а не в HTTP-коде уже открытого потока. Подробности: [контракт](docs/specs/router.md),
+[архитектурное решение](docs/adr/0008-streaming-drafts.md),
+[проверки](docs/reports/streaming-v1.md).
+
+```bash
+uv run --frozen --group pdf python -m pytest tests -q
+node --test tests/test_streaming_ui.cjs
+```
+
+Последний прогон: 48 passed, 14 skipped, 18 subtests; 5 UI-тестов Node passed.
+Это не live-проверка SSE с Ollama и не измерение ускорения. Исторический unittest
+прогон не включает новые pytest-функции и Node UI-тесты.

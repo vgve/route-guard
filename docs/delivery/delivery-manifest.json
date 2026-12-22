@@ -1,32 +1,49 @@
 {
   "video": {
-    "duration_seconds": 400,
+    "duration_seconds": 123.96,
     "codec": "h264",
     "audio_streams": 0,
     "resolution": "1280x900",
-    "scenes_passed": 10,
-    "decode_check": "PASS"
+    "scenes_passed": 9,
+    "decode_check": "PASS",
+    "scope": "Short real-browser SSE recording; labelled draft still and timeout cut; retry fault explicitly simulated"
   },
   "files": {
     "routeguard-defense.pptx": {
-      "bytes": 1075346,
-      "sha256": "a58d6920fc77608eddc203ad0cc826f25a65dd70653e2b3dd64b1dbe46c02dda"
+      "bytes": 1263648,
+      "sha256": "e12290a73e08c2e7b2bf278c38133b4dbb8975f7b60acefeaf8b87e51c5ee3f8"
     },
+    "routeguard-demo-silent.mp4": {
+      "bytes": 1789849,
+      "sha256": "451188b828c489330d86ac7d4b1f3d5c6b62c59abfe5ab2c039fb46b6bc5f663"
+    },
+    "speech-video.md": {
+      "bytes": 3510,
+      "sha256": "aea7fd5618e405ec7854bb55c4988fe44450ca677aa059ed863c1f470cea9dbe"
+    },
+    "speaker-notes.md": {
+      "bytes": 10072,
+      "sha256": "58797c7209dea1da9b3213e15f8f8fc065731ea2201fce621f5d435a50bf08f1"
+    },
+    "slides.md": {
+      "bytes": 7615,
+      "sha256": "c39273cffc047bdf1b2f24423dc48eeb59615d193cd6100cd48d7f34b116ee65"
+    }
+  },
+  "historical_files": {
     "routeguard-defense.pdf": {
       "bytes": 1348762,
       "sha256": "713f00ac229d8f7a806371df5623472eafdf6eda9860b683da8f6135686d9941"
-    },
-    "routeguard-demo-silent.mp4": {
-      "bytes": 4315855,
-      "sha256": "aa07830722ee27e534b6b867a3a92756cd7c19a3ae2acafd2eed0d3008bfc57a"
-    },
-    "speech-video.md": {
-      "bytes": 12624,
-      "sha256": "70e1a8917309877f641d84be75ceb272398a406790fdf51033bf8b9d9cef7a79"
-    },
-    "speaker-notes.md": {
-      "bytes": 10672,
-      "sha256": "a4041d4eae2ed082ebc03c7de5001c735cf254594a01f07b702a85311de39700"
     }
+  },
+  "presentation": {
+    "source_presentation_sha256": "a58d6920fc77608eddc203ad0cc826f25a65dd70653e2b3dd64b1dbe46c02dda",
+    "slides": 17,
+    "main_slides": 14,
+    "reference_slides": 3,
+    "builder": "Artifact Tool; imported original OTUS presentation",
+    "font": "Arial",
+    "validation": "package, layout, reimport, 17 slide renders and speaker notes",
+    "powerpoint_verified": false
   }
 }

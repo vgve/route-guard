@@ -1,6 +1,7 @@
 "use strict";
 let token = null;
 let pending = null;
+let activeQuery = null;
 const element = (id) => document.getElementById(id);
 fetch("/api/info").then((response) => response.json()).then((data) => {
   element("demo-mode").textContent = data.demo_mode
@@ -39,6 +40,9 @@ async function post(path, body) {
 }
 
 function clearResult() {
+  if (activeQuery) activeQuery.abort();
+  activeQuery = null;
+  element("draft-status").textContent = "";
   pending = null;
   element("choices").replaceChildren();
   element("result").textContent = "";
@@ -48,13 +52,72 @@ function clearResult() {
   element("citations").textContent = "";
 }
 
+async function streamQuery(body, signal, onEvent) {
+  const response = await fetch("/api/query", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json", Accept: "text/event-stream",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body), cache: "no-store", signal,
+  });
+  if (!response.headers.get("content-type")?.includes("text/event-stream")) {
+    return await response.json();
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let buffer = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      let boundary;
+      while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+        const frame = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        let event = "message";
+        const lines = [];
+        for (const line of frame.split("\n")) {
+          if (line.startsWith("event:")) event = line.slice(6).trim();
+          if (line.startsWith("data:")) lines.push(line.slice(5).trimStart());
+        }
+        if (!lines.length) continue;
+        const data = JSON.parse(lines.join("\n"));
+        if (event === "done") return data;
+        if (event === "error") throw new Error("stream_failed");
+        onEvent(event, data);
+      }
+      if (buffer.length > 262144) throw new Error("stream_too_large");
+      if (done) throw new Error("stream_incomplete");
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
 async function query(body) {
+  clearResult();
+  const controller = new AbortController();
+  activeQuery = controller;
   element("answer").textContent = "";
   element("citations").textContent = "";
   element("status").textContent = "Выполняется…";
   element("choices").replaceChildren();
   try {
-    const { data } = await post("/api/query", body);
+    const data = await streamQuery(body, controller.signal, (event, update) => {
+      if (activeQuery !== controller) return;
+      if (event === "sources") {
+        element("result").textContent = JSON.stringify(update, null, 2);
+        element("status").textContent = "Источники найдены. Генерируется ответ…";
+      } else if (event === "delta") {
+        element("draft-status").textContent = "Непроверенный черновик — ожидается проверка ответа и ссылок.";
+        element("answer").textContent += update.text;
+      }
+    });
+    if (activeQuery !== controller) return;
+    element("draft-status").textContent = "";
+    element("answer").textContent = "";
     pending = data.clarification_id || null;
     element("status").textContent = messages[data.status] || "Запрос отклонён";
     element("result").textContent = JSON.stringify(data, null, 2);
@@ -77,7 +140,13 @@ async function query(body) {
       element("choices").append(button);
     }
   } catch {
-    element("status").textContent = "API недоступен";
+    if (activeQuery !== controller) return;
+    element("draft-status").textContent = "";
+    element("answer").textContent = "";
+    element("citations").textContent = "";
+    element("status").textContent = "Ответ не завершён. Черновик удалён; найденные выдержки сохранены ниже.";
+  } finally {
+    if (activeQuery === controller) activeQuery = null;
   }
 }
 
@@ -104,6 +173,7 @@ element("login").addEventListener("submit", async (event) => {
 });
 
 element("logout").addEventListener("click", async () => {
+  clearResult();
   await post("/api/logout", {}).catch(() => {});
   token = null;
   element("identity").textContent = "Вход не выполнен";

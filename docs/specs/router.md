@@ -44,6 +44,34 @@ SQL-only compatibility mode даёт 501 для остальных. Trace ID б�
 `GET /metrics` требует отдельный service token; user bearer туда не подходит.
 `GET /api/info` сообщает `demo_mode` и `generation_enabled`, без секретов.
 
+### Потоковый режим
+
+Тот же `POST /api/query` с JSON body, Bearer и `Accept: text/event-stream`
+возвращает SSE. Без этого заголовка сохраняются JSON и HTTP-коды выше.
+UI использует `fetch` и `ReadableStream`, поскольку запрос требует POST и Bearer.
+Формат событий соответствует [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events);
+поток Ollama разбирается как [NDJSON](https://github.com/ollama/ollama/blob/main/docs/api/streaming.mdx).
+
+- `sources`: проверенные исходные `items`, `status`, `route` перед PDF-генерацией;
+- `delta`: `{"text":"фрагмент"}` — дополнение непроверенного черновика;
+- `done`: полный прежний объект результата, включая `trace_id` и `generation`;
+- `error`: безопасный `{"status":"controlled_error"}` при ошибке самого потока.
+
+Каждое событие завершается пустой строкой; data — однострочный JSON.
+Комментарии `: connected` и `: keep-alive` не несут данных пользователя.
+После открытия SSE HTTP-код — 200; бизнес-ошибки, включая unauthenticated,
+forbidden и busy, передаются в `done.status`. Ошибки валидации тела до открытия
+потока сохраняют JSON/HTTP-код. Неавторизованные запросы не получают sources/delta.
+Отсутствие `done`/`error` перед EOF считается обрывом, а не успешным ответом.
+
+Черновик имеет явную пометку до финальной проверки. При generation != ok,
+error или обрыве UI удаляет его и оставляет уже полученные выдержки.
+Новый запрос, смена пользователя или logout отменяют прежний поток; поздние
+события не обновляют UI. Автоматического reconnect/retry нет, в том числе
+для одноразовых clarification ID. Заголовки: no-store, X-Accel-Buffering: no.
+При отмене producer завершается, HTTP-поток Ollama закрывается, query lock
+освобождается. Очередь: максимум 16 событий с backpressure.
+
 ### PDF и генеративный ответ
 
 `instruction_search` читает `instructions_pdf_v1`. Каждый `source` содержит
@@ -105,7 +133,9 @@ Handler: 3 s/attempt; SQL connect 2 s, statement 2 s; максимум 2 поп�
 с delay 100 ms. Retry только connectivity, query cancellation, serialization.
 Auth/schema errors постоянные. HTTP orchestration budget — 15 s без генерации,
 45 s при `ENABLE_GENERATION=1`. Ollama: одна попытка, общий deadline 30 s
-на проверку модели и генерацию, до 320 output tokens и 32 KiB HTTP response.
+на проверку модели и генерацию, до 320 output tokens и 32 KiB HTTP response
+в JSON-режиме. SSE-режим ограничивает NDJSON Ollama 256 KiB с учётом
+служебных полей, накопленный content — 32 KiB, answer — 1600 символами.
 Возврат к исходным выдержкам не является повторной попыткой handler.
 Python
 не гарантирует остановку нативной CPU inference по asyncio timeout; нужен

@@ -1,0 +1,57 @@
+[
+  {
+    "scene": "intro",
+    "status": "PASS"
+  },
+  {
+    "scene": "sql",
+    "status": "PASS"
+  },
+  {
+    "stream_draft_observed": true,
+    "draft_updates": 66,
+    "generation": "ok",
+    "trace_id": "51c6bdb42d3ba56e7fa4dcbee5d1e7d8"
+  },
+  {
+    "scene": "stream",
+    "status": "PASS"
+  },
+  {
+    "scene": "graph",
+    "status": "PASS"
+  },
+  {
+    "scene": "clarify",
+    "status": "PASS"
+  },
+  {
+    "cancel_during_generation": true,
+    "late_answer_absent": true
+  },
+  {
+    "scene": "cancel",
+    "status": "PASS"
+  },
+  {
+    "real_ollama_pause": true,
+    "timeout_seconds": 30.72,
+    "excerpts_preserved": true
+  },
+  {
+    "scene": "fallback",
+    "status": "PASS"
+  },
+  {
+    "retry_trace_id": "4e306f21baa8fc9834b7bbd0b7710d63",
+    "attempts": 2
+  },
+  {
+    "scene": "retry",
+    "status": "PASS"
+  },
+  {
+    "scene": "end",
+    "status": "PASS"
+  }
+]

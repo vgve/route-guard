@@ -25,5 +25,28 @@
 | PERF-01 | benchmark.py; reports/load-v1.md | 6 реальных прогонов, C=1/2 × 3 routes, по 30 s; high rejection at C=2 |
 | OFF-01 | offline_check.py; runbooks/offline.md | Process-level socket guard PASS; full host/VM isolation unverified |
 | REP-01 | uv.lock; prepare.py; Compose | Lock/model manifest/all ARM64 digests verified |
-| DOC-01 | architecture/diagrams; ADR; demo.md | Видео 6:32 записано и декодировано без ошибок; кадры 9 глав просмотрены; visual render всех Mermaid не проверен |
-| DOC-02 | build_defense.py; record_demo.py; docs/delivery | PPTX/PDF 12 слайдов просмотрены; video-v4 6:40 без аудио, 10 сцен PASS, FFmpeg decode PASS; текст отдельно |
+| DOC-01 | architecture/diagrams; ADR; demo.md | Видео 6:32 записано и декодировано без ошибок; кадры 9 глав просмотрены; visual render Mermaid: 13/13 PASS; см. reports/mermaid-rendering.md |
+| DOC-02 | record_short_demo.py; docs/delivery | PPTX 17 слайдов; короткое видео 2:04, 9 глав PASS, FFmpeg decode PASS; см. reports/video-short.md |
+
+| Requirement | Implementation | Evidence |
+| --- | --- | --- |
+| STREAM-01/03 | generation.py, streaming.py, workflow.py, main.py | test_streaming.py: fragments, validation, SSE/JSON contract PASS |
+| STREAM-02 | query_events cleanup; UI AbortController | cancellation/lock test и Node draft lifecycle/stale events PASS |
+
+Live SSE, proxy buffering и TTFT остаются непроверенными. DOC-02 описывает
+исторические бинарные материалы до SSE; их повторная запись не выполнялась.
+
+
+## Изменение: потоковый UI
+
+Текущий режим: SSE-черновик с финальной проверкой; JSON API сохранён.
+См. [контракт](specs/router.md), [ADR-0008](adr/0008-streaming-drafts.md)
+и [проверки streaming](reports/streaming-v1.md).
+
+| Requirement | Implementation | Evidence |
+| --- | --- | --- |
+| STREAM-01/03 | generation.py, streaming.py, workflow.py, main.py | test_streaming.py: fragments, validation, SSE/JSON contract PASS |
+| STREAM-02 | query_events cleanup; UI AbortController | cancellation/lock test и Node draft lifecycle/stale events PASS |
+
+Live SSE, proxy buffering и TTFT остаются непроверенными. DOC-02 описывает
+исторические бинарные материалы до SSE; их повторная запись не выполнялась.

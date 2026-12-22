@@ -1,5 +1,9 @@
 # Optional Ollama generation — 2026-12-15
 
+> Исторический материал до SSE. Числа, кадры и результаты ниже сохранены как evidence
+> прежней версии; потоковый черновик они не подтверждают. Текущая архитектура:
+> [ADR-0008](../adr/0008-streaming-drafts.md), проверки: [streaming-v1](../reports/streaming-v1.md).
+
 ## Подготовленное окружение
 
 - Ollama `0.40.21`, native macOS; Metal на Apple M4 Pro.
