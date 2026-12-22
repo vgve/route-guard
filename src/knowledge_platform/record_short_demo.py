@@ -12,7 +12,6 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import httpx
-from PIL import Image, ImageDraw, ImageFont
 from playwright.async_api import async_playwright, expect
 
 expect.set_options(timeout=45000)
@@ -33,9 +32,9 @@ CHAPTERS = [
     ),
     (
         "stream",
-        "Ответ по PDF появляется постепенно",
-        18,
-        "Сначала приходят выдержки из PDF, затем — непроверенный черновик. После проверки появляется итог со ссылкой. Если проверка не пройдёт, черновик удалится, а выдержки останутся.",
+        "SSE: текст появляется постепенно • замедлено ×12",
+        6,
+        "Сначала видны найденные фрагменты PDF. Затем текст ответа приходит частями — это непроверенный черновик. Запись замедлена в 12 раз, чтобы увидеть изменения. В конце пометка исчезает: ответ готов. До завершения генерации уже можно читать начало.",
     ),
     (
         "graph",
@@ -59,7 +58,7 @@ CHAPTERS = [
         "fallback",
         "Если модель не отвечает",
         15,
-        "Здесь Ollama действительно приостановлена. Долгое ожидание вырезано. После таймаута приложение сообщает, что ответа модели нет, но сохраняет найденные выдержки. Затем работа модели восстановлена.",
+        "Здесь мы специально остановили модель. Ожидание вырезано. Модель не подготовила ответ, но поиск сработал: текст инструкции и номер страницы остаются на экране. JSON открывать не нужно.",
     ),
     (
         "retry",
@@ -99,6 +98,41 @@ def probe(path):
     )
 
 
+def draft_segments(raw, pixel):
+    """Find the draft badge in recorded frames, independent of browser clock drift."""
+    x, y = pixel
+    rgb = subprocess.check_output(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(raw),
+            "-vf",
+            f"fps=25,crop=2:2:{x}:{y},scale=1:1:flags=neighbor",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-",
+        ]
+    )
+    hits = [
+        i // 3 / 25
+        for i in range(0, len(rgb), 3)
+        if all(
+            abs(a - b) < 15
+            for a, b in zip(rgb[i : i + 3], (255, 241, 196), strict=True)
+        )
+    ]
+    if len(hits) < 3:
+        raise ValueError("draft_not_visible_in_recorded_frames")
+    first, last = hits[0], hits[-1]
+    # Show sources, the complete growth of the draft, then the final state.
+    raw_end = float(probe(raw)["format"]["duration"])
+    return [(max(0, first - 0.4), last + 0.08), (last + 0.8, min(raw_end, last + 4.8))]
+
+
 async def login(page, role, base=BASE):
     await page.goto(base, wait_until="networkidle")
     await page.locator("#username").select_option(role)
@@ -116,6 +150,11 @@ async def result(page, response, expected):
     data = json.loads(await page.locator("#result").text_content())
     assert data["status"] == expected
     assert data["trace_id"]
+    await expect(page.locator("#result")).not_to_be_visible()
+    assert not await page.locator("#technical-details").evaluate("e => e.open")
+    if data.get("items"):
+        await expect(page.locator("#sources-panel")).to_be_visible()
+        await expect(page.locator("#sources")).not_to_be_empty()
     await page.locator("#query-form").evaluate(
         "e=>window.scrollTo(0,e.getBoundingClientRect().top+window.scrollY-75)"
     )
@@ -203,7 +242,8 @@ class Recorder:
                 """()=>{window.draftEvents=[];window.draftSeen=false;new MutationObserver(()=>{const label=document.getElementById('draft-status').textContent;const text=document.getElementById('answer').textContent;if(label&&text){window.draftSeen=true;window.draftEvents.push({t:performance.now(),length:text.length})}}).observe(document.getElementById('answer'),{childList:true,subtree:true,characterData:true})}"""
             )
             await page.locator("#query").fill("Как очистить фильтр?")
-            await self.hold(page, 2)
+            await self.hold(page, 0.3)
+            self.start = time.monotonic()
             async with page.expect_response(
                 lambda r: r.url.endswith("/api/query")
             ) as pending:
@@ -213,17 +253,23 @@ class Recorder:
             await page.wait_for_function(
                 "() => document.getElementById('draft-status').textContent && document.getElementById('answer').textContent.length > 10"
             )
+            box = await page.locator("#draft-status").bounding_box()
+            self.draft_pixel = (int(box["x"] + 8) // 2 * 2, int(box["y"] + 8) // 2 * 2)
             await page.screenshot(path=str(self.out / "draft.png"))
             d = await result(page, response, "ok")
+            await self.banner(page, "Ответ готов • обычная скорость")
+            self.stream_done = time.monotonic()
             assert d["generation"]["status"] == "ok"
             assert d["items"][0]["source"]["format"] == "pdf"
             assert await page.evaluate("window.draftSeen")
             events = await page.evaluate("window.draftEvents")
+            (self.out / "stream-events.json").write_text(json.dumps(events, indent=2))
             self.evidence.append(
                 {
                     "stream_draft_observed": True,
                     "draft_updates": len(events),
                     "generation": "ok",
+                    "slowdown_factor": 12,
                     "trace_id": d["trace_id"],
                 }
             )
@@ -284,7 +330,7 @@ class Recorder:
             if Path(comm).name != "ollama":
                 raise ValueError("pid_is_not_ollama")
             await self.banner(
-                page, "Ollama приостановлена. Ожидание 30 с сокращено монтажом"
+                page, "Проверка отказа: модель остановлена • ожидание 30 с вырезано"
             )
             await page.locator("#query").fill("Как очистить фильтр?")
             await self.hold(page, 1.5)
@@ -298,6 +344,15 @@ class Recorder:
                 self.cut_end = time.monotonic() - 0.3
                 assert d["generation"]["status"] == "unavailable"
                 assert d["items"]
+                await expect(page.locator("#sources")).to_contain_text(
+                    d["items"][0]["text"]
+                )
+                await expect(page.locator("#answer")).to_contain_text(
+                    "Проверенный ответ модели недоступен"
+                )
+                await self.banner(
+                    page, "Модель не ответила • найденная инструкция доступна ниже"
+                )
                 assert time.monotonic() - began >= 29
                 self.evidence.append(
                     {
@@ -350,7 +405,7 @@ class Recorder:
                     if any(c["name"] == name for c in self.timeline):
                         print("REUSE " + name, flush=True)
                         continue
-                    self.cut_start = self.cut_end = None
+                    self.cut_start = self.cut_end = self.stream_done = None
                     context = await browser.new_context(
                         viewport={"width": 1280, "height": 900},
                         locale="ru-RU",
@@ -369,6 +424,15 @@ class Recorder:
                     origin = time.monotonic()
                     page = await context.new_page()
                     page.set_default_timeout(45000)
+                    # Keep browser frames flowing during static holds for reliable video timing.
+                    await page.add_init_script("""document.addEventListener('DOMContentLoaded',()=>{
+                      const style=document.createElement('style');
+                      style.textContent='@keyframes recordingPulse{from{transform:translateX(0)}to{transform:translateX(12px)}}';
+                      document.head.append(style);
+                      const dot=document.createElement('div');
+                      dot.style='position:fixed;bottom:8px;right:24px;width:5px;height:5px;border-radius:50%;background:#cbd2df;z-index:9999;animation:recordingPulse .3s infinite alternate linear';
+                      document.body.append(dot);
+                    })""")
                     try:
                         await self.scene(page, name, title)
                         elapsed = time.monotonic() - self.start
@@ -392,6 +456,10 @@ class Recorder:
                             (self.cut_end - origin + offset, stop),
                         ]
                     )
+                    rates = [1] * len(segments)
+                    if name == "stream":
+                        segments = draft_segments(raw, self.draft_pixel)
+                        rates = [12, 1]
                     edits = []
                     for j, (a, b) in enumerate(segments):
                         clip = self.out / f"{name}-{j}.mp4"
@@ -405,10 +473,8 @@ class Recorder:
                                 str(a),
                                 "-i",
                                 str(raw),
-                                "-t",
-                                str(b - a),
                                 "-vf",
-                                "fps=25,scale=1280:900",
+                                f"trim=duration={b - a},setpts={rates[j]}*(PTS-STARTPTS),fps=25,scale=1280:900",
                                 "-an",
                                 "-c:v",
                                 "libx264",
@@ -422,47 +488,6 @@ class Recorder:
                             ]
                         )
                         edits.append(clip)
-                    if name == "stream":
-                        # Explicit explanatory still from the real captured draft, not a fabricated answer.
-                        frame = Image.open(self.out / "draft.png").convert("RGB")
-                        draw = ImageDraw.Draw(frame)
-                        draw.rectangle((0, 0, 1280, 60), fill="#4a25b8")
-                        font = ImageFont.truetype(
-                            "/System/Library/Fonts/Supplemental/Arial.ttf", 27
-                        )
-                        draw.text(
-                            (30, 15),
-                            "СТОП-КАДР — непроверенный черновик",
-                            font=font,
-                            fill="white",
-                        )
-                        frame.save(self.out / "draft-labelled.png")
-                        still = self.out / "draft-hold.mp4"
-                        command(
-                            [
-                                "ffmpeg",
-                                "-v",
-                                "error",
-                                "-y",
-                                "-loop",
-                                "1",
-                                "-i",
-                                str(self.out / "draft-labelled.png"),
-                                "-t",
-                                "2.5",
-                                "-vf",
-                                "fps=25",
-                                "-an",
-                                "-c:v",
-                                "libx264",
-                                "-preset",
-                                "fast",
-                                "-pix_fmt",
-                                "yuv420p",
-                                str(still),
-                            ]
-                        )
-                        edits.append(still)
                     listing = self.out / f"{name}-concat.txt"
                     listing.write_text("".join(f"file '{p.name}'\n" for p in edits))
                     clip = self.out / f"{name}.mp4"
@@ -520,6 +545,7 @@ class Recorder:
                             "speech": speech,
                             "raw": raw.name,
                             "kept_segments": segments,
+                            "playback_time_multipliers": rates,
                         }
                     )
                     self.evidence.append({"scene": name, "status": "PASS"})
@@ -563,7 +589,7 @@ class Recorder:
         (self.out / "video-metadata.json").write_text(json.dumps(meta, indent=2))
         elapsed = 0
         sections = [
-            "# Короткий текст к видео RouteGuard\n\nВидео без звука. Читать своими словами. Паузы сокращены монтажом, ожидание таймаута вырезано с пометкой. Стоп-кадр черновика подписан.\n"
+            "# Короткий текст к видео RouteGuard\n\nВидео без звука. Читать своими словами. Паузы сокращены монтажом, ожидание таймаута вырезано с пометкой. Появление черновика показано в замедлении ×12 с подписью; финальный ответ — в обычной скорости.\n"
         ]
 
         def stamp(t):

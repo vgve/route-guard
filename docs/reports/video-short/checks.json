@@ -11,7 +11,8 @@
     "stream_draft_observed": true,
     "draft_updates": 66,
     "generation": "ok",
-    "trace_id": "51c6bdb42d3ba56e7fa4dcbee5d1e7d8"
+    "slowdown_factor": 12,
+    "trace_id": "33f86f8ee6b65f0dd0125a28cc8c3d20"
   },
   {
     "scene": "stream",
@@ -35,7 +36,7 @@
   },
   {
     "real_ollama_pause": true,
-    "timeout_seconds": 30.72,
+    "timeout_seconds": 30.18,
     "excerpts_preserved": true
   },
   {
@@ -43,7 +44,7 @@
     "status": "PASS"
   },
   {
-    "retry_trace_id": "4e306f21baa8fc9834b7bbd0b7710d63",
+    "retry_trace_id": "1dd51f8baa22e6469c17c0fde9bb2b6b",
     "attempts": 2
   },
   {

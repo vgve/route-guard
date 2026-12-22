@@ -6,3 +6,16 @@ textarea { display: block; width: 95%; min-height: 90px; margin: .5rem 0; }
 button { cursor: pointer; margin: .3rem; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #eef2f6; padding: 1rem; }
 #status { font-weight: 600; }
+
+[hidden] { display: none !important; }
+#response-area { min-height: 430px; }
+#answer-panel { padding: 1rem 1.25rem; border-left: 4px solid #5434b5; background: #f5f2ff; margin: 1rem 0; }
+#answer-panel h2 { margin-top: 0; }
+#answer { font-size: 1.15rem; line-height: 1.65; white-space: pre-wrap; }
+#draft-status:not(:empty) { color: #704b00; background: #fff1c4; padding: .65rem; border-radius: 6px; font-weight: 600; }
+.source-card { border: 1px solid #d5dce5; border-radius: 8px; padding: 1rem; margin: .75rem 0; }
+.source-card h3 { margin: 0; font-size: 1.05rem; }
+.source-card p { line-height: 1.55; white-space: pre-wrap; }
+.source-reference, #citations { color: #405573; font-size: .95rem; }
+details { margin-top: 1.5rem; border-top: 1px solid #d5dce5; padding-top: 1rem; }
+summary { cursor: pointer; color: #405573; }

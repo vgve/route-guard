@@ -28,15 +28,25 @@
     <textarea id="query" maxlength="500" required placeholder="Какой статус заявки ТО-104?"></textarea>
     <button>Отправить / уточнить текст</button>
   </form>
+  <div id="response-area">
   <p id="status" role="status"></p>
-  <p id="trace"></p>
   <div id="choices" aria-label="Варианты уточнения"></div>
-  <h2>Ответ по PDF</h2>
-  <p id="draft-status" role="status"></p>
-  <p id="answer"></p>
-  <p id="citations"></p>
-  <h2>Структурированный результат</h2>
-  <pre id="result"></pre>
+  <section id="answer-panel" hidden aria-labelledby="answer-title">
+    <h2 id="answer-title">Ответ по документу</h2>
+    <p id="draft-status" role="status"></p>
+    <p id="answer"></p>
+    <p id="citations"></p>
+  </section>
+  <section id="sources-panel" hidden aria-labelledby="sources-title">
+    <h2 id="sources-title">Найденные фрагменты документов</h2>
+    <div id="sources"></div>
+  </section>
+  <details id="technical-details">
+    <summary>Технические подробности (JSON)</summary>
+    <p id="trace"></p>
+    <pre id="result"></pre>
+  </details>
+  </div>
 </main>
 </body>
 </html>

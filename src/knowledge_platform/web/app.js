@@ -39,11 +39,46 @@ async function post(path, body) {
   return { code: response.status, data: await response.json() };
 }
 
+// Treat all document text as text, never as HTML or an untrusted URL.
+function renderSources(items = []) {
+  element("sources").replaceChildren();
+  element("sources-panel").hidden = items.length === 0;
+  element("sources-title").textContent = items.some((item) => typeof item.text === "string")
+    ? "Найденные фрагменты документов" : "Результаты поиска";
+  const statuses = { new: "Новая", open: "Открыта", in_progress: "В работе", closed: "Закрыта", done: "Выполнена" };
+  for (const item of items) {
+    const card = document.createElement("article");
+    card.className = "source-card";
+    const title = document.createElement("h3");
+    title.textContent = item.title || (item.equipment_id ? `Заявка ${item.id}` : item.id) || "Найденный документ";
+    card.append(title);
+    const text = document.createElement("p");
+    if (typeof item.text === "string") {
+      text.textContent = item.text;
+    } else if (item.equipment_id) {
+      text.textContent = `Статус: ${statuses[item.status] || item.status}. Оборудование: ${item.equipment_id}.`;
+    } else if (item.path) {
+      text.textContent = `Связан с оборудованием: ${item.path[0]?.id || "—"}.`;
+    }
+    card.append(text);
+    const source = document.createElement("p");
+    source.className = "source-reference";
+    source.textContent = item.source?.format === "pdf"
+      ? `${item.source.file}, стр. ${item.source.page}`
+      : `Источник: ${item.source?.system || "поиск"}${item.source?.id ? ` · ${item.source.id}` : ""}`;
+    card.append(source);
+    element("sources").append(card);
+  }
+}
+
 function clearResult() {
   if (activeQuery) activeQuery.abort();
   activeQuery = null;
   element("draft-status").textContent = "";
   pending = null;
+  renderSources();
+  element("answer-panel").hidden = true;
+  element("technical-details").open = false;
   element("choices").replaceChildren();
   element("result").textContent = "";
   element("status").textContent = "";
@@ -108,6 +143,8 @@ async function query(body) {
     const data = await streamQuery(body, controller.signal, (event, update) => {
       if (activeQuery !== controller) return;
       if (event === "sources") {
+        renderSources(update.items);
+        element("answer-panel").hidden = false;
         element("result").textContent = JSON.stringify(update, null, 2);
         element("status").textContent = "Источники найдены. Генерируется ответ…";
       } else if (event === "delta") {
@@ -121,10 +158,15 @@ async function query(body) {
     pending = data.clarification_id || null;
     element("status").textContent = messages[data.status] || "Запрос отклонён";
     element("result").textContent = JSON.stringify(data, null, 2);
+    renderSources(data.items);
+    element("answer-panel").hidden = !data.generation;
     if (data.generation) {
       element("answer").textContent = data.generation.status === "ok"
         ? data.generation.text
-        : "Ответ модели не получен или сведений недостаточно. Доступны исходные выдержки ниже.";
+        : "Проверенный ответ модели недоступен. Показываем найденные фрагменты документов ниже.";
+      element("status").textContent = data.generation.status === "ok"
+        ? "Ответ готов. Сверьте его с источником."
+        : "Поиск выполнен. Доступны исходные документы.";
       element("citations").textContent = (data.generation.citations || [])
         .map((source) => `[${source.label}] ${source.file}, стр. ${source.page}`).join("; ");
     }
@@ -144,6 +186,7 @@ async function query(body) {
     element("draft-status").textContent = "";
     element("answer").textContent = "";
     element("citations").textContent = "";
+    element("answer-panel").hidden = true;
     element("status").textContent = "Ответ не завершён. Черновик удалён; найденные выдержки сохранены ниже.";
   } finally {
     if (activeQuery === controller) activeQuery = null;

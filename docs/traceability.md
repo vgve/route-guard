@@ -26,7 +26,7 @@
 | OFF-01 | offline_check.py; runbooks/offline.md | Process-level socket guard PASS; full host/VM isolation unverified |
 | REP-01 | uv.lock; prepare.py; Compose | Lock/model manifest/all ARM64 digests verified |
 | DOC-01 | architecture/diagrams; ADR; demo.md | Видео 6:32 записано и декодировано без ошибок; кадры 9 глав просмотрены; visual render Mermaid: 13/13 PASS; см. reports/mermaid-rendering.md |
-| DOC-02 | record_short_demo.py; docs/delivery | PPTX 17 слайдов; короткое видео 2:04, 9 глав PASS, FFmpeg decode PASS; см. reports/video-short.md |
+| DOC-02 | record_short_demo.py; docs/delivery | PPTX 17 слайдов; короткое видео 1:59, 9 глав PASS, FFmpeg decode PASS; см. reports/video-short.md |
 
 | Requirement | Implementation | Evidence |
 | --- | --- | --- |

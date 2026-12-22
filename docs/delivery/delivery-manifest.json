@@ -1,12 +1,12 @@
 {
   "video": {
-    "duration_seconds": 123.96,
+    "duration_seconds": 119.28,
     "codec": "h264",
     "audio_streams": 0,
     "resolution": "1280x900",
     "scenes_passed": 9,
     "decode_check": "PASS",
-    "scope": "Short real-browser SSE recording; labelled draft still and timeout cut; retry fault explicitly simulated"
+    "scope": "Real UI with readable excerpts and collapsed JSON; SSE segment slowed 12x and labelled; timeout cut; retry failure explicitly simulated"
   },
   "files": {
     "routeguard-defense.pptx": {
@@ -14,12 +14,12 @@
       "sha256": "e12290a73e08c2e7b2bf278c38133b4dbb8975f7b60acefeaf8b87e51c5ee3f8"
     },
     "routeguard-demo-silent.mp4": {
-      "bytes": 1789849,
-      "sha256": "451188b828c489330d86ac7d4b1f3d5c6b62c59abfe5ab2c039fb46b6bc5f663"
+      "bytes": 1244876,
+      "sha256": "e107cfd488a97f2f21c348d8c47a122cf890817a4c6d7bbc654eac53df2c6418"
     },
     "speech-video.md": {
-      "bytes": 3510,
-      "sha256": "aea7fd5618e405ec7854bb55c4988fe44450ca677aa059ed863c1f470cea9dbe"
+      "bytes": 3668,
+      "sha256": "e3e5f1cace89e31a65f042331cb40eee37012c8fdebc37a870660ef74e3613cb"
     },
     "speaker-notes.md": {
       "bytes": 10072,
