@@ -1,0 +1,38 @@
+{
+  "description": "Cases 1,2,3,6 are continuous; case 7 is a separately recorded real failure take.",
+  "source_directories": [
+    "artifacts/educational-demo-v2",
+    "artifacts/educational-demo-case7-v2"
+  ],
+  "edit_directory": "artifacts/educational-demo-final-v1",
+  "retiming": [
+    {
+      "start": 110489.53162325,
+      "end": 110491.530196583,
+      "rate": 3
+    },
+    {
+      "start": 110547.529192208,
+      "end": 110549.578275666,
+      "rate": 12
+    },
+    {
+      "start": 110701.823990125,
+      "end": 110703.839106958,
+      "rate": 3
+    },
+    {
+      "start": 110770.403268291,
+      "end": 110772.402019791,
+      "rate": 3
+    },
+    {
+      "start": 119680.840405125,
+      "end": 119705.844806,
+      "rate": 0
+    }
+  ],
+  "application_responses_mocked": false,
+  "application_delays_added": false,
+  "rights_changed": false
+}

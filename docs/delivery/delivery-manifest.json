@@ -28,6 +28,18 @@
     "slides.md": {
       "bytes": 7615,
       "sha256": "c39273cffc047bdf1b2f24423dc48eeb59615d193cd6100cd48d7f34b116ee65"
+    },
+    "routeguard-educational-demo.mp4": {
+      "bytes": 41928707,
+      "sha256": "3556d4ece2f0bc9144f63814a5a40d36e24ef08206aed3bdfeb7273917e15b81"
+    },
+    "educational-video-notes.md": {
+      "bytes": 4791,
+      "sha256": "652a41a1eaddc0a870118bd098a009483ae1c7d8d79884076b670354688701be"
+    },
+    "educational-demo-script.md": {
+      "bytes": 41678,
+      "sha256": "c53ab81808cae0842f3bedae929ebf9c44a8f89b0b869fc2e55612a0d1af315c"
     }
   },
   "historical_files": {
@@ -45,5 +57,25 @@
     "font": "Arial",
     "validation": "package, layout, reimport, 17 slide renders and speaker notes",
     "powerpoint_verified": false
+  },
+  "educational_video": {
+    "duration_seconds": 638.733008,
+    "resolution": "1920x1440",
+    "fps": 30,
+    "audio_streams": 0,
+    "cases": [
+      "1",
+      "2",
+      "3",
+      "6",
+      "7"
+    ],
+    "decode_check": "PASS",
+    "ollama_recovery": "PASS",
+    "pdf_slowdown": 12,
+    "fast_query_slowdown": 3,
+    "timeout_request_seconds": 31.31,
+    "captured_in_two_takes": true,
+    "created_local": "2026-12-23T23:32:55.935785+03:00"
   }
 }

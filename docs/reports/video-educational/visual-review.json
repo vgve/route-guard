@@ -1,0 +1,50 @@
+{
+  "method": "Sparse whole-video review plus detailed frame review; final timeout caption additionally inspected locally after extending its display.",
+  "overview_seconds": [
+    0,
+    55.567,
+    111.133,
+    166.667,
+    222.233,
+    277.8,
+    333.333,
+    388.9,
+    444.466,
+    500.033,
+    555.566,
+    611.133
+  ],
+  "pdf_seconds": [
+    124,
+    126,
+    128,
+    130,
+    132,
+    134,
+    136,
+    138
+  ],
+  "role_change_seconds": [
+    346,
+    352,
+    358,
+    364
+  ],
+  "failure_seconds": [
+    494,
+    498,
+    502,
+    504
+  ],
+  "timeout_caption_seconds": 10.8,
+  "observed": [
+    "blue title cards",
+    "unobscured top of page",
+    "real growing draft and disappearance of badge",
+    "explicit logout and engineer login",
+    "readable fallback excerpt and PDF page",
+    "JSON traversal to final fields",
+    "annotations outside UI"
+  ],
+  "full_decode": "PASS"
+}

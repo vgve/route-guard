@@ -1,0 +1,43 @@
+{
+  "method": "Decoded real video frames; badge and increasing text area",
+  "frames": [
+    {
+      "raw_time": 87.44403033300301,
+      "frame": "frame-011.png",
+      "draft_badge_pixels": 27304,
+      "answer_text_pixels": 1261
+    },
+    {
+      "raw_time": 87.54403033300301,
+      "frame": "frame-012.png",
+      "draft_badge_pixels": 27300,
+      "answer_text_pixels": 2368
+    },
+    {
+      "raw_time": 87.64403033300302,
+      "frame": "frame-013.png",
+      "draft_badge_pixels": 27307,
+      "answer_text_pixels": 3674
+    },
+    {
+      "raw_time": 87.74403033300301,
+      "frame": "frame-014.png",
+      "draft_badge_pixels": 27311,
+      "answer_text_pixels": 3420
+    },
+    {
+      "raw_time": 87.84403033300302,
+      "frame": "frame-015.png",
+      "draft_badge_pixels": 27355,
+      "answer_text_pixels": 4765
+    },
+    {
+      "raw_time": 87.94403033300301,
+      "frame": "frame-016.png",
+      "draft_badge_pixels": 27352,
+      "answer_text_pixels": 6051
+    }
+  ],
+  "playback_time_multiplier": 12,
+  "note": "Final video still requires visual review; these counts do not validate answer truth."
+}
