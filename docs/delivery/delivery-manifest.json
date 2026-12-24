@@ -1,33 +1,16 @@
 {
-  "video": {
-    "duration_seconds": 119.28,
-    "codec": "h264",
-    "audio_streams": 0,
-    "resolution": "1280x900",
-    "scenes_passed": 9,
-    "decode_check": "PASS",
-    "scope": "Real UI with readable excerpts and collapsed JSON; SSE segment slowed 12x and labelled; timeout cut; retry failure explicitly simulated"
-  },
   "files": {
     "routeguard-defense.pptx": {
-      "bytes": 1263648,
-      "sha256": "e12290a73e08c2e7b2bf278c38133b4dbb8975f7b60acefeaf8b87e51c5ee3f8"
-    },
-    "routeguard-demo-silent.mp4": {
-      "bytes": 1244876,
-      "sha256": "e107cfd488a97f2f21c348d8c47a122cf890817a4c6d7bbc654eac53df2c6418"
-    },
-    "speech-video.md": {
-      "bytes": 3668,
-      "sha256": "e3e5f1cace89e31a65f042331cb40eee37012c8fdebc37a870660ef74e3613cb"
+      "bytes": 1720352,
+      "sha256": "577c3124282633832d845e0c6272c6691e7e9d757417918932addacefabf012c"
     },
     "speaker-notes.md": {
-      "bytes": 10072,
-      "sha256": "58797c7209dea1da9b3213e15f8f8fc065731ea2201fce621f5d435a50bf08f1"
+      "bytes": 12105,
+      "sha256": "61844c44feb7ec20b770c6529ecc4e7f6b6f980545aa85c14c6e00a7d38e2cc8"
     },
     "slides.md": {
-      "bytes": 7615,
-      "sha256": "c39273cffc047bdf1b2f24423dc48eeb59615d193cd6100cd48d7f34b116ee65"
+      "bytes": 10905,
+      "sha256": "394e8948ab44ccbecdd2590bbd330661fbf64a8109ab3b815fcac21d17b53375"
     },
     "routeguard-educational-demo.mp4": {
       "bytes": 41928707,
@@ -38,8 +21,12 @@
       "sha256": "652a41a1eaddc0a870118bd098a009483ae1c7d8d79884076b670354688701be"
     },
     "educational-demo-script.md": {
-      "bytes": 41678,
-      "sha256": "c53ab81808cae0842f3bedae929ebf9c44a8f89b0b869fc2e55612a0d1af315c"
+      "bytes": 31256,
+      "sha256": "d833c1e38c87185a66c0db83e26eced5aa571696fbe33f1bc5f19bbddc5d5fbd"
+    },
+    "defense-faq.md": {
+      "bytes": 14722,
+      "sha256": "72a6ddedbf5d9c42321918958686b60b7862427e84a2670aa433bfb5aa8e0f83"
     }
   },
   "historical_files": {
@@ -49,13 +36,13 @@
     }
   },
   "presentation": {
-    "source_presentation_sha256": "a58d6920fc77608eddc203ad0cc826f25a65dd70653e2b3dd64b1dbe46c02dda",
-    "slides": 17,
-    "main_slides": 14,
+    "source_presentation_sha256": "84c37d2ed4ee4dae38597daf3f75e5689526d58c6c4d6346e371b6363a6a4135",
+    "slides": 23,
+    "main_slides": 20,
     "reference_slides": 3,
     "builder": "Artifact Tool; imported original OTUS presentation",
     "font": "Arial",
-    "validation": "package, layout, reimport, 17 slide renders and speaker notes",
+    "validation": "package, layout, reimport, 23 slide renders and speaker notes",
     "powerpoint_verified": false
   },
   "educational_video": {

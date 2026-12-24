@@ -1,9 +1,5 @@
 # Full local MVP checks — 2026-12-08
 
-> Исторический материал до SSE. Числа, кадры и результаты ниже сохранены как evidence
-> прежней версии; потоковый черновик они не подтверждают. Текущая архитектура:
-> [ADR-0008](../adr/0008-streaming-drafts.md), проверки: [streaming-v1](../reports/streaming-v1.md).
-
 ## Выполнено
 
 - Все 6 сервисов запущены в отдельном Colima profile `secure-router`.
@@ -34,27 +30,7 @@
   503 / source_unavailable / instruction_search, без fallback.
   После старта контейнера поиск восстановился **без повторного seed**.
   Evidence: `artifacts/source-outage-v1.json`.
-- Browser: новая страница загрузилась; неверный login показал понятный отказ,
-  поле password очистилось. Полный автоматизированный authenticated browser flow
-  выполнен: 9 сцен PASS в rehearsal-v1 и video-v2, включая три маршрута,
-  ACL, clarification/resume, forbidden, OOS, retry trace и Grafana.
-
-## Запись и проверка видео
-
-`artifacts/video-v2/secure-router-demo.mp4`: 392.021333 s (6:32),
-9 031 767 bytes (8.61 MiB), H.264 1280×900 + AAC stereo 48 kHz.
-Фактический ffprobe подтверждает оба потока; полное декодирование
-`ffmpeg -v error -xerror ... -f null -` завершилось с кодом 0.
-`checks.json` содержит 9 PASS и retry trace с двумя попытками.
-
-Просмотрены извлечённые кадры на 10, 50, 90, 140, 180, 230, 290, 330
-и 380 s (все девять глав), сохранены в `review-contact-sheet.jpg`.
-В просмотренных кадрах открытых credentials нет. Проверены masked password
-input, очистка поля после входа и отсутствие вывода session token в UI.
-В 18 текстовых артефактах записи совпадений с секретами окружения не найдено.
-Это выборочная визуальная проверка, не покадровый аудит всего видео.
-Полное ручное прослушивание не выполнялось.
-Запись автоматизирована, смонтирована по главам, озвучка синтетическая Milena.
+- При неверном пароле браузер показывает отказ и очищает поле пароля. [Проверки авторизованных пользователей](video-educational.md).
 
 ## Настоящая observability
 
@@ -98,6 +74,6 @@ Jaeger v1 all-in-one выбран для локального учебного �
 HA, durable crash recovery, SSO/TLS и security penetration audit относятся
 к дальнейшему развитию. Показатели classifier baseline приведены в отдельном report.
 Offline evidence относится к Python socket guard, см. offline runbook.
-Видео записано; Mermaid source создан, visual render всех диаграмм не проверен.
+[Проверка рендеринга диаграмм](mermaid-rendering.md).
 При SIGTERM наблюдалось предупреждение Python resource_tracker о semaphore cleanup;
 приложение завершилось, сохранность данных Qdrant после restart проверена.

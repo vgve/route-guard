@@ -84,7 +84,7 @@ flowchart TD
 | Хранилища | PostgreSQL, Qdrant, Neo4j |
 | Наблюдаемость | OpenTelemetry, Jaeger, Prometheus, Grafana |
 | Окружение | uv, Docker Compose; macOS + Colima |
-| Проверки и демо | unittest, Ruff, Playwright, FFmpeg |
+| Проверки и демо | pytest, unittest, Node.js, Ruff, Playwright, FFmpeg |
 
 ## Запуск
 
@@ -145,12 +145,12 @@ RUN_LIVE_SQL=1 RUN_LIVE_FULL=1 RUN_LIVE_GENERATION=1 uv run --frozen --group pdf
 Новая коллекция `instructions_pdf_v1` не изменяет старую `instructions_v1`.
 Порядок индексации описан в [руководстве](docs/runbooks/pdf-search.md).
 
-[Короткое видео и текст](docs/delivery/README.md): 1:59, без звука.
-Показаны потоковый черновик (с подписанным замедлением ×12), итог по PDF,
-права, отмена и недоступность модели. Выдержки отображаются обычным текстом,
-JSON — в закрытом по умолчанию блоке технических подробностей.
-Паузы сокращены монтажом с пояснениями на экране.
-[Руководство по записи](docs/runbooks/record-demo.md).
+[Обучающее видео и пояснения](docs/delivery/README.md): 10:39, без звука.
+Показаны поиск заявки, потоковый черновик и итог по PDF, отказ operator в доступе
+к регламентам, вход engineer и недоступность модели с сохранением PDF-выдержек.
+Во всех пяти кейсах раскрыты источники либо объяснено их отсутствие,
+а JSON просмотрен до конца. Замедления и сокращение ожидания подписаны.
+[Руководство по записи](docs/runbooks/record-educational-demo.md).
 
 ## Структура проекта
 
@@ -164,6 +164,7 @@ docs/                   Архитектура, спецификации, ADR и
 
 ## Документация
 
+- [Шпаргалка для защиты и ответы на вопросы комиссии](docs/delivery/defense-faq.md)
 - [Материалы защиты: презентация, видео без звука и текст выступления](docs/delivery/README.md)
 - [Архитектура и диаграммы](docs/architecture/overview.md)
 - [Архитектурные решения](docs/adr/README.md)
@@ -194,6 +195,4 @@ uv run --frozen --group pdf python -m pytest tests -q
 node --test tests/test_streaming_ui.cjs
 ```
 
-Последний прогон: 48 passed, 14 skipped, 18 subtests; 5 UI-тестов Node passed.
-Это не live-проверка SSE с Ollama и не измерение ускорения. Исторический unittest
-прогон не включает новые pytest-функции и Node UI-тесты.
+[Проверки потока](docs/reports/streaming-v1.md) и [результаты в браузере](docs/reports/video-educational.md).

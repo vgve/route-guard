@@ -39,19 +39,3 @@
 
 Уточнение AUTH-01: отсутствие token даёт HTTP 401 в JSON-режиме;
 в уже открытом SSE — done.status=unauthenticated при HTTP 200.
-
-
-## Изменение: потоковый UI
-
-Текущий режим: SSE-черновик с финальной проверкой; JSON API сохранён.
-См. [контракт](specs/router.md), [ADR-0008](adr/0008-streaming-drafts.md)
-и [проверки streaming](reports/streaming-v1.md).
-
-| ID | Требование | Acceptance criteria |
-| --- | --- | --- |
-| STREAM-01 | Потоковый черновик | sources только после разрешённого PDF retrieval; delta помечен непроверенным; done принимает текст либо удаляет черновик |
-| STREAM-02 | Отмена и ошибки | Обрыв удаляет черновик; новый запрос/logout отменяет поток; поздние события не меняют UI; нет автоматического replay |
-| STREAM-03 | Совместимость | JSON без Accept сохраняет HTTP-коды; SSE передаёт бизнес-статус в done; фиксированы лимиты и таймауты |
-
-Уточнение AUTH-01: отсутствие token даёт HTTP 401 в JSON-режиме;
-в уже открытом SSE — done.status=unauthenticated при HTTP 200.

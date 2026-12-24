@@ -1,6 +1,6 @@
 # Traceability
 
-Дата baseline: 2026-12-08. «Написано» не означает интеграционно проверено.
+[Требования](requirements.md) и результаты проверок.
 
 | Requirement | Implementation / design | Проверка и статус |
 | --- | --- | --- |
@@ -20,33 +20,18 @@
 | SEC-04 | infra/compose.yaml; faults.py | All ARM64 manifests/digests, loopback; opt-in faults verified |
 | SEED-01 | seed.py/corpus.py | Seed выполнен дважды, 3 tickets/12 chunks/3 equipment/12 edges |
 | OBS-01/02 | telemetry.py; infra/grafana; verify_observability.py | Real Jaeger node traces, protected Prometheus scrape and Grafana API PASS |
-| UI-01 | src/knowledge_platform/web; record_demo.py | Browser load/negative login PASS; authenticated browser rehearsal/video-v2: 9 сцен PASS |
+| UI-01 | web, record_educational_demo.py | [Пять проверок в браузере](reports/video-educational.md) |
 | EVAL-01 | evaluate.py; datasets; reports/classification-v1.md | Реальные validation/test v1 выполнены; зафиксирован воспроизводимый baseline |
 | PERF-01 | benchmark.py; reports/load-v1.md | 6 реальных прогонов, C=1/2 × 3 routes, по 30 s; high rejection at C=2 |
 | OFF-01 | offline_check.py; runbooks/offline.md | Process-level socket guard PASS; full host/VM isolation unverified |
 | REP-01 | uv.lock; prepare.py; Compose | Lock/model manifest/all ARM64 digests verified |
-| DOC-01 | architecture/diagrams; ADR; demo.md | Видео 6:32 записано и декодировано без ошибок; кадры 9 глав просмотрены; visual render Mermaid: 13/13 PASS; см. reports/mermaid-rendering.md |
-| DOC-02 | record_short_demo.py; docs/delivery | PPTX 17 слайдов; короткое видео 1:59, 9 глав PASS, FFmpeg decode PASS; см. reports/video-short.md |
+| DOC-01 | [Шпаргалка](delivery/defense-faq.md), архитектура и ADR | [13 схем Mermaid](reports/mermaid-rendering.md). Полное видео длится 10:39, что превышает ориентир 5–7 минут. |
+| DOC-02 | record_educational_demo.py и [материалы защиты](delivery/README.md) | Презентация из 23 слайдов и [обучающее видео](reports/video-educational.md) длительностью 10:39. Все пять кейсов и проверка декодирования пройдены. |
 
 | Requirement | Implementation | Evidence |
 | --- | --- | --- |
 | STREAM-01/03 | generation.py, streaming.py, workflow.py, main.py | test_streaming.py: fragments, validation, SSE/JSON contract PASS |
 | STREAM-02 | query_events cleanup; UI AbortController | cancellation/lock test и Node draft lifecycle/stale events PASS |
 
-Live SSE, proxy buffering и TTFT остаются непроверенными. DOC-02 описывает
-исторические бинарные материалы до SSE; их повторная запись не выполнялась.
 
-
-## Изменение: потоковый UI
-
-Текущий режим: SSE-черновик с финальной проверкой; JSON API сохранён.
-См. [контракт](specs/router.md), [ADR-0008](adr/0008-streaming-drafts.md)
-и [проверки streaming](reports/streaming-v1.md).
-
-| Requirement | Implementation | Evidence |
-| --- | --- | --- |
-| STREAM-01/03 | generation.py, streaming.py, workflow.py, main.py | test_streaming.py: fragments, validation, SSE/JSON contract PASS |
-| STREAM-02 | query_events cleanup; UI AbortController | cancellation/lock test и Node draft lifecycle/stale events PASS |
-
-Live SSE, proxy buffering и TTFT остаются непроверенными. DOC-02 описывает
-исторические бинарные материалы до SSE; их повторная запись не выполнялась.
+Поток проверен [в браузере с Ollama](reports/video-educational.md). Время до первого токена и буферизацию прокси отдельно не измеряли.

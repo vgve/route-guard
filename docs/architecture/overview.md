@@ -2,10 +2,7 @@
 
 ## Статус и границы
 
-Ниже — локальная MVP architecture. Все три handlers проверены с настоящей
-моделью и БД, включая clarification/retry. Positive browser flow проверен
-в video-v4, включая PDF и Ollama timeout/recovery; расширение описано
-в [ADR-0007](../adr/0007-optional-local-generation.md).
+[В браузере](../reports/video-educational.md) проверены три источника, права доступа, потоковая генерация и восстановление Ollama.
 Jaeger traces, Prometheus scrape и Grafana dashboard проверены через реальные API.
 Источники не подменяют друг друга при недоступности.
 
@@ -79,8 +76,7 @@ generation.py разбирает NDJSON и публикует delta. Финал�
 ожидает cleanup под shield. Очередь 16 ограничивает буферизацию медленного клиента.
 Отдельных метрик времени первого токена и числа токенов пока нет.
 
-Исторические browser/video и live evidence выше относятся к версии до SSE;
-актуальные автоматические проверки: [streaming-v1](../reports/streaming-v1.md).
+[Автоматические проверки потока](../reports/streaming-v1.md).
 
 ## Отображение результатов
 

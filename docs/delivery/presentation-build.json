@@ -1,10 +1,10 @@
 {
-  "source_presentation_sha256": "a58d6920fc77608eddc203ad0cc826f25a65dd70653e2b3dd64b1dbe46c02dda",
-  "slides": 17,
-  "main_slides": 14,
+  "source_presentation_sha256": "84c37d2ed4ee4dae38597daf3f75e5689526d58c6c4d6346e371b6363a6a4135",
+  "slides": 23,
+  "main_slides": 20,
   "reference_slides": 3,
   "builder": "Artifact Tool; imported original OTUS presentation",
   "font": "Arial",
-  "validation": "package, layout, reimport, 17 slide renders and speaker notes",
+  "validation": "package, layout, reimport, 23 slide renders and speaker notes",
   "powerpoint_verified": false
 }

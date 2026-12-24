@@ -1,9 +1,5 @@
 # Optional Ollama generation — 2026-12-15
 
-> Исторический материал до SSE. Числа, кадры и результаты ниже сохранены как evidence
-> прежней версии; потоковый черновик они не подтверждают. Текущая архитектура:
-> [ADR-0008](../adr/0008-streaming-drafts.md), проверки: [streaming-v1](../reports/streaming-v1.md).
-
 ## Подготовленное окружение
 
 - Ollama `0.40.21`, native macOS; Metal на Apple M4 Pro.
@@ -42,7 +38,7 @@ Digest mismatch не отправляет prompt.
 Live integration tests используют настоящие encoder/Qdrant/Ollama:
 ответ для operator с PDF citation, SQL без генерации; намеренно несовпадающий
 expected digest оставляет разрешённые PDF results.
-Исторический routing test v1 не использовался для настройки параметров.
+Routing test v1 не использовался для настройки параметров.
 
 Дополнительно:
 
@@ -76,5 +72,4 @@ benchmark/SLO**. Ollama использует внутренний prompt/KV cach
 
 Проверены интеграция, границы доступа и fallback.
 Следующий этап — generation quality, prompt-injection, load и offline проверки.
-Старая video-v2/quality/load/offline evidence остаётся baseline без генерации.
 Система не предоставляет LLM инструменты и не передаёт ей решение об ACL.
